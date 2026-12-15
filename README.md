@@ -3,6 +3,18 @@
 Companion repository for the preprint *Impossibility of Finite-Sample Valid Randomized Quasi-Monte
 Carlo Confidence Intervals from Replicate Means Without Integrand Bounds* (Samuil Petkov).
 
+<!-- mathematical-illustration -->
+## How can every sample miss a whole unit of area?
+
+Suppose three groups of points give nearly identical estimates of an integral. Now add $(N+1)x^N$ to the function on $[0,1]$. The integral increases by exactly one for every positive integer $N$. Yet at every fixed sample point below 1, the added value tends to zero as $N$ grows. Even an analytic function can hide a large change in a narrow strip at the endpoint.
+
+Small changes in the sample means alone do not rule out a procedure that reacts to tiny differences. Petkov’s proof adds random analytic perturbations with zero integral and shows that the resulting distributions of the means can become arbitrarily close in total variation. This answers Zexin Pan’s question for infinite-precision linearly scrambled binary nets with digital shifts. Using only replicate means and no common size bound, no finite-endpoint interval can guarantee positive finite-sample coverage uniformly over the paper’s analytic class.
+
+![A narrowing spike keeps unit area while the changes in three four-point sample means shrink toward zero.](docs/intuition/motion.gif)
+
+These three fixed point sets illustrate the spike term alone, with the vertical scale following its peak and the mean scale fixed. [Reproduce the animation](docs/intuition/make_motion.py)
+<!-- /mathematical-illustration -->
+
 ## Contents
 
 | File | What it is |
