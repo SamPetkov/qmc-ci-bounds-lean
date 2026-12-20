@@ -1,5 +1,7 @@
 # Lean 4 formalization and scripts for the RQMC confidence-interval impossibility theorem
 
+[Hexagon 2612.01053v1](https://hexagonmath.org/2612.01053v1) · [Single-column PDF](reading-edition/main.pdf) · [LaTeX source](reading-edition/main.tex)
+
 Companion repository for the preprint *Impossibility of Finite-Sample Valid Randomized Quasi-Monte
 Carlo Confidence Intervals from Replicate Means Without Integrand Bounds* (Samuil Petkov).
 

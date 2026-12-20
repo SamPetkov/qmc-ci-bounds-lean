@@ -1,0 +1,880 @@
+\documentclass[10pt]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage[margin=1in]{geometry}
+\usepackage{xurl}
+\usepackage[hidelinks,breaklinks=true]{hyperref}
+
+\hypersetup{
+  pdftitle={Impossibility of Finite-Sample Valid Randomized Quasi-Monte Carlo Confidence Intervals from Replicate Means Without Integrand Bounds},
+  pdfauthor={Samuil Petkov}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Nzero}{\mathbb{N}_0}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\F}{\mathbb{F}_2}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Unif}{\mathrm{Unif}}
+\newcommand{\diam}{\operatorname{diam}}
+\newcommand{\FPan}{\mathcal{F}_{\mathrm{Pan}}}
+\newcommand{\code}[1]{\textup{\texttt{#1}}}
+\newcommand{\hashcode}[1]{\textup{\nolinkurl{#1}}}
+\newcommand{\companionrepo}{{\hypersetup{urlcolor=ProofLink}\url{https://github.com/SamPetkov/qmc-ci-bounds-lean}}}
+
+\title[Impossibility of Unbounded-Integrand RQMC Confidence Intervals]{Impossibility of Finite-Sample Valid\\ Randomized Quasi-Monte Carlo Confidence Intervals\\ from Replicate Means Without Integrand Bounds}
+
+\author{Samuil Petkov}
+\address{Department of Physics, \'Ecole normale sup\'erieure, Universit\'e PSL, Paris, France}
+\email{samuil.petkov@phys.ens.psl.eu}
+\date{30 November 2026}
+
+\subjclass[2020]{Primary 62G15, 65C05; Secondary 60E05, 68V20}
+\keywords{Quasi-Monte Carlo confidence intervals, random linear scrambling, digital nets, finite-sample validity, Bahadur--Savage impossibility, real-analytic integrands, Lean 4 formalization}
+
+\usepackage{xcolor}
+\definecolor{CrossRef}{HTML}{174CA0}
+\definecolor{CitationGreen}{HTML}{006955}
+\definecolor{ExternalLink}{HTML}{802F3E}
+\definecolor{ProofLink}{HTML}{693A90}
+\hypersetup{colorlinks=true,linkcolor=CrossRef,citecolor=CitationGreen,urlcolor=ExternalLink,filecolor=ProofLink,pdfborder={0 0 0}}
+\providecommand{\proofhref}[2]{\href{#1}{\textcolor{ProofLink}{#2}}}
+\begin{document}
+
+\begin{abstract}
+Let $s \ge 1$ and fix a confidence level $1 - \alpha \in (0, 1)$. For integers $m = 2^M$ and $r \ge 1$, let $\widehat\mu_{m,1}, \dots, \widehat\mu_{m,r}$ be the sample means of an integrand $f : [0,1]^s \to \R$ evaluated on $r$ independent linearly scrambled base-$2$ digital nets of size $m$, estimating $\mu(f) = \int_{[0,1]^s} f(x)\,dx$. Zexin Pan (\emph{Ann.\ Statist.}~54(3), 2026, Section~6; also posed as a SolveAll open problem) asked whether there exists a confidence-interval procedure $I_{m,r}(\widehat\mu_{m,1}, \dots, \widehat\mu_{m,r})$ that simultaneously achieves (1)~finite-sample coverage $\Prob_f(\mu(f) \in I_{m,r}) \ge 1 - \alpha$, (2)~width shrinking faster than the Monte Carlo rate $m^{-1/2}$ over smooth integrand classes, and (3)~no a priori known bound on $f$ or its derivatives. Classical Bahadur--Savage nonexistence (1956) does not resolve this problem directly: Pan's smooth class is non-convex and consists exclusively of real-analytic functions (excluding the compactly supported smooth bumps with which Kunsch, Novak and Rudolf (2019) showed that integration over $C^\infty([0,1])$ is not solvable by randomized algorithms), while for $m \ge 4$ the induced estimator laws can be purely singular continuous, defeating naive single-function density or Lusin perturbations against discontinuous Borel procedures. Our argument is a mixture (total-variation) form of the Bahadur--Savage principle, whose extensions beyond the original Bahadur--Savage setting are classical (Donoho 1988; Pfanzagl 1998; Romano 2004; Bertanha and Moreira 2020), applied on a convex subclass of Pan's class; what is new, to our knowledge, is the RQMC-specific part: a real-analytic witness family inside Pan's class and an almost-sure invertibility argument that makes the total-variation smoothing work against arbitrary Borel procedures.
+
+We answer the SolveAll formulation of this problem in the negative, for procedures that act only on the replicate means and for every integrand class containing the class $\FPan^s$ below, via an unconditional impossibility theorem under infinite-precision Matou\v{s}ek random linear scrambling with digital shifts. Let $\FPan^s$ denote the class of real-analytic functions $f : \R^s \to \R$ whose mixed partial derivatives of all orders are uniformly bounded on $[0,1]^s$ by some (unknown, $f$-dependent) constant $K_f \ge 0$ and satisfy $\partial^{\boldsymbol{\kappa}} f(x) \ge 1/2$ everywhere on $[0,1]^s$---a convex, strict subclass of Pan's factorial smoothness class and non-convex conical class $\mathcal{F}_{\{\emptyset\}}$ (an inclusion argued on paper, not formalized). For every $s \ge 1$, every $\alpha \in \R$, every schedule sequence $(M_t, r_t)$ with arbitrary base-$2$ generating matrices $C_t$, and every measurable (possibly randomized, possibly non-interval) confidence-set procedure $I_t$ acting on the $r_t$ scalar replicate means with finite-sample coverage at least $\max(0, 1-\alpha)$ over $\FPan^s$, there exist a \emph{single fixed} entire function $f_* \in \FPan^s$ and measurable events $E_t$ on which $\diam(I_t) = +\infty$ such that $\limsup_{t \to \infty} \Prob_{f_*}(E_t) \ge \max(0, 1 - \alpha)$. Consequently, for every $\alpha < 1$, no measurable finite-endpoint interval $[L, U]$ can be finite-sample valid even at a single fixed $(M, r, C)$, and no finite-sample valid confidence-set sequence can have width bounded by \emph{any} deterministic sequence $W_t$ (in particular $o(m_t^{-1/2})$) with probability tending to $1$. The proof combines an explicit entire witness family with univariate monomial spikes and zero-mean analytic perturbations, pigeonhole zero-row infinitude for arbitrary $\infty \times M$ generating matrices, carry-free digital-shift decoupling and Gram-determinant induction for almost-sure invertibility of the $r \times r$ polynomial-moment response matrix $\mathbf{W}$, hypercube-shift total-variation collapse, and single-witness extraction via Reverse Fatou over an infinite Cantor prior. The main theorem, its two corollaries and the supporting lemmas are formalized in a self-contained Lean~4 file (\code{Proof.lean}, 9,086 lines; publicly available, see Section~\ref{sec:lean}) whose three audited declarations depend only on the standard axioms \code{propext}, \code{Classical.choice} and \code{Quot.sound}; the comparison with Pan's classes, the discussion of singular laws and the numerical illustrations are not formalized. Finite precision, other randomizations (e.g.\ nested uniform scrambling) and procedures using individual function values are not covered by our results.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction, Problem Statement, and Main Results}\label{sec:intro}
+
+Randomized quasi-Monte Carlo (RQMC) integration estimates a multivariate integral
+\[
+  \mu(f) := \int_{[0,1]^s} f(x)\,dx
+\]
+by averaging $f$ over independent randomizations $P^{(1)}, \dots, P^{(r)}$ of a low-discrepancy point set in $[0,1]^s$ of size $m = 2^M$, yielding independent unbiased estimators $\widehat\mu_{m,j}(f) = m^{-1} \sum_{x \in P^{(j)}} f(x)$ ($j = 1, \dots, r$). For smooth integrands, linearly scrambled base-$2$ digital nets achieve root-mean-square error far faster than the Monte Carlo rate $m^{-1/2}$, yet constructing reliable uncertainty quantification from the replicate means $(\widehat\mu_{m,1}, \dots, \widehat\mu_{m,r})$ has remained a subtle foundational challenge~\cite{Owen2026MCQMC,Pan2026}.
+
+\subsection{The Open Problem and Prior Art}\label{subsec:prior-art}
+
+In recent work, Pan~\cite{Pan2026} constructed confidence intervals from empirical quantiles of $(\widehat\mu_{m,1}, \dots, \widehat\mu_{m,r})$ under complete random designs and Matou\v{s}ek random linear scrambling~\cite{Matousek1998}, proving super-polynomial width shrinkage without requiring an a priori integrand bound; however, coverage is only \emph{asymptotic} as $m \to \infty$, and Pan~\cite[Section~6, p.~30]{Pan2026} notes that finite-sample undercoverage can occur whenever $\Prob(\widehat\mu_m < \mu) \neq 1/2$. Conversely, Jain, Hickernell, Owen, and Sorokin~\cite{JainEtAl2026} (adapting the betting and empirical Bernstein framework of Waudby-Smith and Ramdas~\cite{WaudbySmithRamdas2024}) constructed finite-sample valid RQMC confidence intervals whose width shrinks faster than the Monte Carlo rate (e.g.\ $\Theta(N^{-2/3})$ for bounded Hardy--Krause variation and $\Theta(N^{-3/4})$ for smooth integrands in total budget $N = r m$), but only under a known a priori envelope $f \in [0, 1]$.
+
+Comparing these two regimes in~\cite[Section~6, p.~30]{Pan2026}, Pan explicitly posed the following open problem: \emph{``Designing intervals that simultaneously achieve robust finite-sample coverage and QMC convergence rates without such bounds remains an open problem.''} Restated as a SolveAll open problem~\cite{SolveAllQMC} (the catalogue page is login-gated; accessed 2026; we paraphrase its statement here), the target is to construct a confidence-interval procedure $I_{m,r} = I_{m,r}(\widehat\mu_{m,1}, \dots, \widehat\mu_{m,r})$ over a smooth integrand class (such as the infinitely differentiable classes of~\cite{Pan2026}) that simultaneously satisfies:
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{Finite-sample validity:} $\Prob_f(\mu(f) \in I_{m,r}) \ge 1 - \alpha$ for every $m, r$ and every admissible $f$;
+  \item \textbf{QMC efficiency:} the interval width shrinks faster than $m^{-1/2}$;
+  \item \textbf{No known envelope assumption:} the procedure does not require an a priori known bound on $f$ or on derivatives used to certify such a bound.
+\end{enumerate}
+
+We are not aware of a prior resolution of this problem; Owen's survey~\cite[Section~5.6]{Owen2026RQMC} notes that conservative RQMC confidence intervals are possible in special circumstances such as bounded integrands~\cite{JainEtAl2026}. Every other existing guarantee in the literature relaxes at least one of goals~(1)--(3):
+\begin{itemize}
+  \item \emph{Asymptotic validity only} (relaxing~(1)): quantile intervals~\cite{Pan2026}, central limit theorem intervals~\cite{NakayamaTuffin2024}, and Student-$t$/bootstrap RQMC intervals~\cite{LEcuyerEtAl2023}.
+  \item \emph{Known envelope or norm bounds} (relaxing~(3)): betting and empirical Bernstein intervals for $f \in [0,1]$~\cite{JainEtAl2026,WaudbySmithRamdas2024}, non-asymptotic optimal intervals over known Sobolev balls~\cite{Kunsch2024}, and PAC quantile bounds requiring variance or moment bounds~\cite{GobetEtAl2026}.
+  \item \emph{Known structural cone parameters or monotonicity} (relaxing~(3) or the replicate-mean interface): Monte Carlo intervals over a known-kurtosis cone~\cite{HickernellEtAl2013} (Monte Carlo rate only), deterministic adaptive QMC cubature using known Walsh-decay cone ratios and full point evaluations~\cite{ClancyEtAl2014,HickernellJimenezRugama2016}, and deterministic bracketing bounds restricted to completely monotone integrands~\cite{GnewuchEtAl2024}.
+\end{itemize}
+
+\paragraph{Why classical Bahadur--Savage does not settle the problem.}
+The classical nonexistence theorem of Bahadur and Savage~\cite{BahadurSavage1956} rules out nontrivial finite-sample confidence intervals for i.i.d.\ observations drawn from a \emph{convex} family of distributions spanning all real means. Owen~\cite{Owen2026MCQMC} and Jain et al.~\cite{JainEtAl2026} recall the Bahadur--Savage conditions and note that known bounds on the integrand escape them; Owen also notes that the non-convex kurtosis cone of~\cite{HickernellEtAl2013} escapes them. We record three obstacles to applying~\cite{BahadurSavage1956} verbatim in the present setting:
+\begin{enumerate}[label=(\roman*)]
+  \item \emph{Non-convexity and real-analyticity:} Pan's smooth class~\cite[Corollary~2 eq.~(25), Theorem~6, Remark~3]{Pan2026} requires both factorial $L^1$ derivative bounds and a non-convex conical Walsh-coefficient nondegeneracy condition $f \in \mathcal{F}_{\mathcal{J}}$. Every function satisfying~\cite[eq.~(25)]{Pan2026} is necessarily real-analytic on $[0,1]^s$, so no nonzero compactly supported smooth bump $\psi \in C_c^\infty((0,1)^s)$ belongs to Pan's class. Thus spatial bump-coupling arguments, such as the one showing that integration over $C^\infty([0,1])$ is not solvable by randomized algorithms~\cite[Theorem~3.15]{KunschNovakRudolf2019}, are not available inside Pan's class.
+  \item \emph{Non-convexity of induced RQMC laws:} Even on linear spaces of integrands, the family of induced laws $\{\mathcal{L}(\widehat\mu_m(f))\}$ is not closed under mixtures.
+  \item \emph{Purely singular continuous estimator laws for $m \ge 4$:} For $m = 2^M \ge 4$ ($M \ge 2$), Matou\v{s}ek linearly scrambled replicate means can have \emph{purely singular continuous} distributions with respect to Lebesgue measure. For instance, for $s = 1$, $f(x) = x$ and the identity generating matrix, the characteristic function of $\widehat\mu_{2^M}(x)$ satisfies
+  \[
+    \lim_{k \to \infty} \bigl|\varphi_{\widehat\mu_{2^M}(x)}(2\pi \cdot 2^{k+M+1})\bigr|
+    = \prod_{j=1}^{\infty} \bigl(1 - 2^{1-M}\sin^2(\pi 2^{-j})\bigr) > 0 \qquad (M \ge 2)
+  \]
+  (e.g.\ $0.33874530$ at $M = 2$, $0.62420255$ at $M = 3$; see Section~\ref{subsec:python}). Non-decay of the characteristic function excludes absolute continuity. Since $\widehat\mu_{2^M}(x) = \sum_{\ell \ge 0} 2^{-(\ell+1)} \xi_\ell$, where the bit-level averages $\xi_\ell := 2^{-M}\sum_{i} \beta_{1,i,\ell}$ are independent across $\ell$ and take finitely many values, the law is of pure type~\cite{JessenWintner1935}; it has no atoms (as in the proof of Lemma~\ref{lem:hyperplane} with $r = 1$, where the constant $1/2$ may be replaced by any real number), so it is purely singular continuous. Consequently, an adversarial discontinuous Borel procedure $I_{m,r}$ can return the singleton $\{\mu(f_0)\}$ on a Lebesgue-null Cantor support of $\widehat{\boldsymbol{\mu}}(f_0)$ and $\R$ off it, defeating single-function density, Scheff\'e, or Lusin perturbation arguments.
+\end{enumerate}
+
+In this paper we prove that finite-sample validity without integrand bounds forces \emph{infinite diameter} with probability at least $1 - \alpha$ (in the sense of Theorem~\ref{thm:main}) even on a strict subclass $\FPan^s$ of Pan's real-analytic classes, and against arbitrary discontinuous, randomized Borel confidence sets acting on the replicate means. The class $\FPan^s$ is convex (conditions (i)--(iii) of Definition~\ref{def:pan-class} are preserved under convex combinations), so the non-convexity in obstacle~(i) is avoided by passing to a subclass rather than overcome. Structurally, the argument is a mixture version of the Bahadur--Savage principle: we construct priors on integrands with different integrals whose induced laws of the replicate-mean vector become indistinguishable in total variation. Extensions of the Bahadur--Savage principle beyond its original setting are classical: two-sided nonparametric confidence statements are generally impossible for functionals such as the number of modes of a density~\cite{Donoho1988}; confidence sets do not exist for discontinuous functionals~\cite{Pfanzagl1998}; the Bahadur--Savage result extends to other testing problems~\cite{Romano2004}; and almost surely bounded confidence sets are impossible when the parameter of interest is nearly unidentified~\cite{BertanhaMoreira2020}. For integrands in $C^\infty([0,1])$ without a priori bounds, Kunsch, Novak and Rudolf~\cite[Theorem~3.15]{KunschNovakRudolf2019} showed that integration is not solvable: for $\varepsilon > 0$ and $\delta \in (0, 1/2)$, no randomized algorithm has error at most $\varepsilon$ with probability at least $1 - \delta$ for every integrand in the class. What is new here, to our knowledge, is specific to RQMC and to Pan's classes: the real-analytic witness family of Section~\ref{sec:witness}, which lies in $\FPan^s$, and the almost-sure invertibility of the response matrix $\mathbf{W}$ (Theorem~\ref{thm:W-inv}), which supplies the total-variation smoothing needed against arbitrary Borel procedures in the presence of obstacles~(ii)--(iii).
+
+\subsection{The Random Linear Scrambling Model and Smooth Class}\label{subsec:model}
+
+We use $m = 2^M$ ($M \in \Nzero := \{0, 1, 2, \dots\}$) for the number of points per replicate (following~\cite{SolveAllQMC}; Pan~\cite{Pan2026} denotes the exponent by $m$ and the point count by $n = 2^m$). We work in Pan's primary infinite-precision setting $E = \infty$~\cite[Section~2.1]{Pan2026} (finite precision $E < \infty$ is not covered by our theorems; see Remark~\ref{rem:scope}).
+
+\begin{definition}[Matou\v{s}ek random linear scrambling with digital shift, $E = \infty$]\label{def:rls}
+Fix a dimension $s \ge 1$, a net exponent $M \in \Nzero$, a replicate count $r \in \Nzero$, and arbitrary base-$2$ generating matrices $C = (C_1, \dots, C_s)$ with $C_b : \Nzero \times \{0, \dots, M-1\} \to \F$ (strictly generalizing standard $M \times M$ generating matrices zero-padded for rows $\ell \ge M$). Let
+\[
+  \mathcal{L} := \prod_{\ell=0}^{\infty} \F^\ell, \qquad
+  \mathcal{D} := \F^{\Nzero}, \qquad
+  \Omega_{\mathrm{coord}} := \mathcal{L} \times \mathcal{D}, \qquad
+  \Omega_{\mathrm{net}} := \Omega_{\mathrm{coord}}^s, \qquad
+  \Omega_{\mathrm{rep}} := \Omega_{\mathrm{net}}^r.
+\]
+Equip $\mathcal{L}$ and $\mathcal{D}$ with their uniform Cantor product probability measures $\Prob_{\mathcal{L}}$ and $\Prob_{\mathcal{D}}$, and form the product probability measures $\Prob_{\mathrm{coord}} := \Prob_{\mathcal{L}} \otimes \Prob_{\mathcal{D}}$, $\Prob_{\mathrm{net}} := \Prob_{\mathrm{coord}}^{\otimes s}$, and $\Prob_{s,r} := \Prob_{\mathrm{net}}^{\otimes r}$ on $\Omega_{\mathrm{rep}}$.
+
+For a coordinate scramble $\omega_b = (L_b, D_b) \in \Omega_{\mathrm{coord}}$, the scrambled generating matrix $S(C_b, L_b) = (I + L_b) C_b$ over $\F$ has entries
+\[
+  S(C_b, L_b)_{\ell, c} := C_b(\ell, c) + \sum_{k=0}^{\ell-1} L_b(\ell, k)\, C_b(k, c) \pmod{2}
+  \qquad (\ell \in \Nzero,\ 0 \le c < M).
+\]
+For each point index $i \in \{0, \dots, 2^M - 1\}$ with binary digits $\operatorname{bit}_c(i) \in \F$ ($i = \sum_{c=0}^{M-1} \operatorname{bit}_c(i)\,2^c$), the $\ell$-th scrambled bit in coordinate $b$ is
+\[
+  \beta_{b,i,\ell}(\omega_b) := \Biggl(\sum_{c=0}^{M-1} S(C_b, L_b)_{\ell, c}\, \operatorname{bit}_c(i)\Biggr) + D_b(\ell) \pmod{2},
+\]
+and the $i$-th point $x_i(\omega) \in [0,1]^s$ of a replicate $\omega = (\omega_1, \dots, \omega_s) \in \Omega_{\mathrm{net}}$ has coordinates
+\[
+  x_{i,b}(\omega) := \operatorname{dyad}\bigl(\beta_{b,i,\cdot}(\omega_b)\bigr) := \sum_{\ell=0}^{\infty} \operatorname{val}\bigl(\beta_{b,i,\ell}(\omega_b)\bigr)\, 2^{-(\ell+1)} \in [0, 1],
+\]
+where $\operatorname{val}(0) = 0$ and $\operatorname{val}(1) = 1$. Given a measurable integrand $f : \R^s \to \R$, the single-replicate RQMC estimator and $r$-replicate estimator vector $\widehat{\boldsymbol{\mu}}_C(f) : \Omega_{\mathrm{rep}} \to \R^r$ are
+\[
+  \widehat\mu_C(f)(\omega) := 2^{-M} \sum_{i=0}^{2^M - 1} f\bigl(x_i(\omega)\bigr), \qquad
+  \widehat{\boldsymbol{\mu}}_C(f)(\Omega) := \bigl(\widehat\mu_C(f)(\Omega_1), \dots, \widehat\mu_C(f)(\Omega_r)\bigr).
+\]
+\end{definition}
+
+Note that bit $\ell = 0$ carries weight $2^{-1}$ (most significant bit), preserving nested dyadic stratification and matching~\cite[Section~2.1, eqs.~(2)--(3)]{Pan2026}.
+
+\begin{definition}[Admissible real-analytic class $\FPan^s$]\label{def:pan-class}
+\sloppy For $s \ge 1$, the class $\FPan^s$ (formalized as \code{PanSmoothClass s}) consists of all functions $f : \R^s \to \R$ satisfying:
+\begin{enumerate}[label=(\roman*)]
+  \item $f$ is real-analytic at every point of $\R^s$ (hence $f \in C^\infty(\R^s)$);
+  \item there exists a finite constant $K \ge 0$ (depending on $f$, not known a priori) such that $|\partial^{\boldsymbol{\kappa}} f(x)| \le K$ for all multi-indices $\boldsymbol{\kappa} \in \Nzero^s$ and all $x \in [0,1]^s$;
+  \item $\partial^{\boldsymbol{\kappa}} f(x) \ge 1/2$ for all $\boldsymbol{\kappa} \in \Nzero^s$ and all $x \in [0,1]^s$.
+\end{enumerate}
+\end{definition}
+
+\begin{remark}[Strict inclusion in Pan's smooth conical classes]\label{rem:pan-inclusion}
+Every $f \in \FPan^s$ belongs to Pan's smooth class~\cite[Corollary~2 eq.~(25) and Theorem~6]{Pan2026}: condition~(ii) implies $\|f^{|\boldsymbol{\kappa}|}\|_{L^1([0,1]^s)} \le K$, which satisfies~\cite[eq.~(25)]{Pan2026} with fixed $\mathcal{J} = \{\emptyset\}$, fixed $\alpha_{\mathrm{Pan}} = 1$, and existentially quantified $K_f = K$ (respecting goal~(3)'s ban on a priori envelope bounds); condition~(iii) ensures every mixed partial derivative is strictly bounded below by $1/2$ on $[0,1]^s$, satisfying Pan's Remark~5 equation~(31) with $c_0 = 1/2$ and $\beta = 1$, which implies membership in Pan's non-convex Walsh-coefficient cone $\mathcal{F}_{\{\emptyset\}}$. Because our main theorems establish \emph{impossibility}, proving failure over the strict subclass $\FPan^s$ immediately implies failure over Pan's full class, over all real-analytic integrands without envelope bounds, and over $C^\infty([0,1]^s)$ (for $C^\infty([0,1])$, unsolvability of integration by general randomized algorithms was already shown in~\cite[Theorem~3.15]{KunschNovakRudolf2019}). This remark is a pen-and-paper argument; Pan's classes are not formalized in \code{Proof.lean}, which works with $\FPan^s$ only.
+\end{remark}
+
+\subsection{Main Results}\label{subsec:main-results}
+
+To handle both deterministic and randomized confidence-set procedures in full generality, we allow an arbitrary auxiliary probability space $(U_t, \mathcal{U}_t, \mu_{U_t})$ at each step $t \in \Nzero$ (setting $U_t = \{*\}$ and $\mu_{U_t} = \delta_*$ recovers deterministic procedures). We equip $\R^r$ with its Borel $\sigma$-algebra and require only the minimal measurability condition needed to define coverage probabilities.
+
+\begin{theorem}[Unconditional Impossibility Theorem; \code{SolveAll.QMCConfidenceIntervalsNoEnvelope}]\label{thm:main}
+Let $s \ge 1$ and $\alpha \in \R$. Let $(M_t)_{t \ge 0}$ and $(r_t)_{t \ge 0}$ be arbitrary sequences in $\Nzero$, let $C_t = (C_{t,1}, \dots, C_{t,s})$ be arbitrary base-$2$ generating matrices $C_{t,b} : \Nzero \times \{0, \dots, M_t - 1\} \to \F$, and let $(U_t, \mathcal{U}_t, \mu_{U_t})_{t \ge 0}$ be arbitrary probability spaces. Suppose that
+\[
+  I_t : \R^{r_t} \times U_t \to \mathcal{P}(\R) \qquad (t \in \Nzero)
+\]
+is a sequence of confidence-set procedures satisfying:
+\begin{enumerate}[label=(\alph*)]
+  \item \textup{(Point-membership measurability)} For every $t \in \Nzero$ and every $\mu_0 \in \R$, the set $\{(y, u) \in \R^{r_t} \times U_t : \mu_0 \in I_t(y, u)\}$ is measurable;
+  \item \textup{(Finite-sample validity over $\FPan^s$)} For every $t \in \Nzero$ and every $f \in \FPan^s$,
+  \[
+    \bigl(\Prob_{s, r_t} \otimes \mu_{U_t}\bigr)\Bigl(\bigl\{(\Omega, u) : \mu(f) \in I_t\bigl(\widehat{\boldsymbol{\mu}}_{C_t}(f)(\Omega),\, u\bigr)\bigr\}\Bigr) \ge \max(0, 1 - \alpha).
+  \]
+\end{enumerate}
+Then there exist a \emph{single fixed} entire real-analytic function $f_* \in \FPan^s$ and measurable events $E_t \subseteq \Omega_{\mathrm{rep}}^{(t)} \times U_t$ ($t \in \Nzero$) such that:
+\begin{enumerate}[label=(\roman*)]
+  \item for every $t \in \Nzero$ and every $(\Omega, u) \in E_t$, the confidence set $I_t(\widehat{\boldsymbol{\mu}}_{C_t}(f_*)(\Omega), u)$ has infinite diameter: for every $W \in \R$, there exist $a, b \in I_t(\widehat{\boldsymbol{\mu}}_{C_t}(f_*)(\Omega), u)$ with $b - a > W$;
+  \item $\displaystyle\limsup_{t \to \infty} \bigl(\Prob_{s, r_t} \otimes \mu_{U_t}\bigr)(E_t) \ge \max(0, 1 - \alpha)$.
+\end{enumerate}
+\end{theorem}
+
+Theorem~\ref{thm:main} is quantitatively sharp: the trivial randomized procedure returning $I_t = \R$ with probability $1 - \alpha$ and $I_t = \emptyset$ with probability $\alpha$ achieves coverage $1 - \alpha$ and $\Prob(\diam(I_t) = +\infty) = 1 - \alpha$. Two immediate corollaries refute finite-width intervals at any single $(M, r, C)$ and any width-decaying sequence (including all QMC rates $o(m_t^{-1/2})$). Because $f_*$ in Theorem~\ref{thm:main} is a single function, the same argument also excludes width bounds $W_t(f)$ with $f$-dependent constants, such as $C_f\, m_t^{-1-\varepsilon}$ (run the proof of Corollary~\ref{cor:fast-qmc} with $W_t := W_t(f_*)$); this variant is not formalized.
+
+\begin{corollary}[No finite-endpoint finite-sample valid CI; \code{no\_finite\_width\_confidence\_interval}]\label{cor:finite-width}
+Let $s \ge 1$, $\alpha < 1$, $M, r \in \Nzero$, $C$ be arbitrary generating matrices, and $(U, \mathcal{U}, \mu_U)$ be a probability space. There do not exist jointly measurable real-valued endpoint maps $L, U_{\mathrm{end}} : \R^r \times U \to \R$ such that for every $f \in \FPan^s$,
+\[
+  (\Prob_{s,r} \otimes \mu_U)\Bigl(\bigl\{(\Omega, u) : \mu(f) \in \bigl[L(\widehat{\boldsymbol{\mu}}_C(f)(\Omega), u),\, U_{\mathrm{end}}(\widehat{\boldsymbol{\mu}}_C(f)(\Omega), u)\bigr]\bigr\}\Bigr) \ge 1 - \alpha.
+\]
+\end{corollary}
+
+\begin{corollary}[No fast-shrinking or bounded-width-in-probability CI; \code{no\_fast\_qmc\_confidence\_interval}]\label{cor:fast-qmc}
+Let $s \ge 1$, $\alpha < 1$, $(M_t, r_t, C_t)_{t \ge 0}$ be any schedule sequence, $(U_t, \mathcal{U}_t, \mu_{U_t})_{t \ge 0}$ be probability spaces, and $(W_t)_{t \ge 0}$ be \emph{any} sequence of real numbers (in particular any QMC rate $W_t = o((2^{M_t})^{-1/2})$). There does not exist a confidence-set sequence $(I_t)_{t \ge 0}$ satisfying hypotheses~\textup{(a)}--\textup{(b)} of Theorem~\ref{thm:main} such that for every $f \in \FPan^s$, there exist measurable events $F_t$ with $(\Prob_{s, r_t} \otimes \mu_{U_t})(F_t) \to 1$ as $t \to \infty$ on which $b - a \le W_t$ for all $a, b \in I_t(\widehat{\boldsymbol{\mu}}_{C_t}(f)(\Omega), u)$.
+\end{corollary}
+
+\begin{remark}[Scope, finite precision $E < \infty$, and escaping hypotheses]\label{rem:scope}
+\leavevmode
+\begin{enumerate}[label=(\arabic*)]
+  \item \emph{Degenerate schedules:} Theorem~\ref{thm:main} and Corollaries~\ref{cor:finite-width}--\ref{cor:fast-qmc} require no lower bound on $M_t$ or $r_t$: they hold uniformly for fixed $r$, growing $r_t$, small $r$ (even $r = 0$ or $r = 1$), and $M = 0$ ($m = 1$), as well as for arbitrary (even rank-deficient or zero) generating matrices $C_t$.
+  \item \emph{Finite precision $E < \infty$:} When net points are restricted to the dyadic grid $2^{-E}\Z^s \cap [0,1)^s$ (Pan's Corollary~3 regime), the infinite-zero-row mechanism of Section~\ref{sec:invertibility} is unnecessary: for any $\Delta > 0$, the entire periodic perturbation $g_E(x) = \Delta 2^s \prod_{b=1}^s \sin^2(\pi 2^E x_b)$ vanishes identically on $2^{-E}\Z^s$ while shifting the integral by $\Delta$, yielding \emph{exact} zero total-variation distance between the estimator laws of $f_0$ and $f_0 + g_E$ (verified computationally in \code{explore.py}; see Section~\ref{subsec:python}). However, $f_0 + g_E \notin \FPan^s$: the mixed partial derivatives of $g_E$ have amplitudes growing like $(2\pi 2^E)^{|\boldsymbol{\kappa}|}$ and change sign on $[0,1]^s$, so conditions~(ii)--(iii) of Definition~\ref{def:pan-class} fail for every $\Delta > 0$. This observation therefore does not prove impossibility over $\FPan^s$ at finite precision; that case is not established in this paper and is not formalized in \code{Proof.lean}.
+  \item \emph{Settings not covered:} Theorem~\ref{thm:main} does not apply to procedures that accept asymptotic validity~\cite{Pan2026}, impose an a priori integrand envelope~\cite{JainEtAl2026}, or impose an a priori uniform cone ratio on derivatives/Walsh coefficients~\cite{ClancyEtAl2014,HickernellJimenezRugama2016} (or otherwise work over an integrand class not containing $\FPan^s$), nor to procedures that use more than the replicate means (individual function values or point locations), other randomizations (e.g.\ nested uniform scrambling or complete random designs), or finite precision (item~(2)).
+\end{enumerate}
+\end{remark}
+
+\section{The Entire Real-Analytic Witness Family}\label{sec:witness}
+
+Throughout Sections~\ref{sec:witness}--\ref{sec:proof-main}, fix $s \ge 1$. For any real sequence $\theta = (\theta_k)_{k \ge 1}$ with $|\theta_k| \le 1/2$ for all $k \ge 1$, define the zero-mean perturbation function $g_\theta : \R \to \R$ by
+\begin{equation}\label{eq:perturb-def}
+  g_\theta(t) := \sum_{k=1}^{\infty} \frac{\theta_k}{k!}\left(t^k - \frac{1}{k+1}\right),
+\end{equation}
+and for $\Delta \ge 0$ and $N \in \Nzero$, define the entire witness function $f_{N,\theta} : \R^s \to \R$ by
+\begin{equation}\label{eq:witness-def}
+  f_{N,\theta}(x) := \prod_{b=1}^{s} e^{x_b} + \Delta (N + 1) x_1^N + g_\theta(x_1).
+\end{equation}
+Using the univariate monomial spike $\Delta(N+1)x_1^N$ rather than a multivariate product spike keeps all partial derivatives completely transparent while preserving membership in $\FPan^s$ for every dimension $s \ge 1$.
+
+\begin{lemma}[Entire analyticity and derivative bounds for $g_\theta$]\label{lem:perturb}
+Suppose $|\theta_k| \le 1/2$ for all $k \ge 1$. Define coefficients $(c_j(\theta))_{j \ge 0}$ by
+\[
+  c_0(\theta) := -\sum_{k=1}^{\infty} \frac{\theta_k}{k!\,(k+1)}, \qquad c_k(\theta) := \theta_k \quad (k \ge 1).
+\]
+Then:
+\begin{enumerate}[label=(\roman*)]
+  \item $|c_j(\theta)| \le 1/2$ for every $j \in \Nzero$;
+  \item $g_\theta(t) = \sum_{j=0}^{\infty} \frac{c_j(\theta)}{j!} t^j$ for all $t \in \R$, so $g_\theta$ is real-analytic on all of $\R$;
+  \item for every $m \in \Nzero$ and $t \in \R$,
+  \[
+    g_\theta^{(m)}(t) = \sum_{j=0}^{\infty} \frac{c_{j+m}(\theta)}{j!} t^j \qquad \text{and} \qquad \bigl|g_\theta^{(m)}(t)\bigr| \le \frac{1}{2} e^{|t|}.
+  \]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For $j \ge 1$, $|c_j(\theta)| = |\theta_j| \le 1/2$ by hypothesis. For $j = 0$, noting that $k!(k+1) = (k+1)!$ and $e < 3$, we have
+\[
+  |c_0(\theta)| \le \sum_{k=1}^{\infty} \frac{|\theta_k|}{(k+1)!} \le \frac{1}{2} \sum_{k=1}^{\infty} \frac{1}{(k+1)!} = \frac{1}{2}(e - 2) < \frac{1}{2},
+\]
+proving~(i). The exponential power series $\sum_{j=0}^{\infty} \frac{c_j(\theta)}{j!} t^j$ is therefore dominated term-by-term by $\frac{1}{2} \sum_{j=0}^{\infty} \frac{|t|^j}{j!} = \frac{1}{2} e^{|t|}$, so it converges absolutely on all of $\R$, defines an entire real-analytic function on $\R$, and splits into its $j = 0$ term and $j \ge 1$ terms to match~\eqref{eq:perturb-def}, proving~(ii). Term-by-term differentiation yields $g_\theta^{(m)}(t) = \sum_{j=0}^{\infty} \frac{c_{j+m}(\theta)}{j!} t^j$, and~(i) gives $|g_\theta^{(m)}(t)| \le \frac{1}{2}\sum_{j=0}^{\infty} \frac{|t|^j}{j!} = \frac{1}{2} e^{|t|}$, proving~(iii).
+\end{proof}
+
+\begin{proposition}[Class membership and exact integral of $f_{N,\theta}$]\label{prop:witness-class}
+Let $s \ge 1$, $\Delta \ge 0$, $N \in \Nzero$, and $\theta = (\theta_k)_{k \ge 1}$ with $|\theta_k| \le 1/2$ for all $k \ge 1$. Then:
+\begin{enumerate}[label=(\roman*)]
+  \item $f_{N,\theta} \in \FPan^s$; specifically, for every multi-index $\boldsymbol{\kappa} = (\kappa_1, \dots, \kappa_s) \in \Nzero^s$ and every $x \in [0,1]^s$,
+  \begin{equation}\label{eq:witness-bounds}
+    \frac{1}{2} \le \partial^{\boldsymbol{\kappa}} f_{N,\theta}(x) \le e^s + \Delta(N + 1)! + \frac{1}{2} e.
+  \end{equation}
+  \item $\displaystyle\mu(f_{N,\theta}) = \int_{[0,1]^s} f_{N,\theta}(x)\,dx = (e - 1)^s + \Delta$, independent of $N$ and $\theta$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(i) The three summands of $f_{N,\theta}$ in~\eqref{eq:witness-def} are real-analytic on $\R^s$ (as finite products and compositions of entire functions with coordinate projections, using Lemma~\ref{lem:perturb}(ii)). For any multi-index $\boldsymbol{\kappa} \in \Nzero^s$, $\partial^{\boldsymbol{\kappa}}(\prod_{b=1}^s e^{x_b}) = \prod_{b=1}^s e^{x_b}$, while the second and third summands depend only on $x_1$ and therefore vanish whenever $\kappa_b > 0$ for some $b \ge 2$. When $\kappa_2 = \dots = \kappa_s = 0$, the spike derivative is
+\[
+  \frac{d^{\kappa_1}}{dx_1^{\kappa_1}}\bigl(\Delta(N+1) x_1^N\bigr) =
+  \begin{cases}
+    \Delta(N+1)\, N^{\underline{\kappa_1}}\, x_1^{N - \kappa_1}, & \kappa_1 \le N, \\
+    0, & \kappa_1 > N,
+  \end{cases}
+\]
+where $N^{\underline{m}} := N(N-1)\cdots(N-m+1) \le N!$. Hence for all $x \in [0,1]^s$, this term lies in $[0, \Delta(N+1)!]$. By Lemma~\ref{lem:perturb}(iii), the third summand satisfies $|\partial^{\boldsymbol{\kappa}}(g_\theta(x_1))| \le \frac{1}{2} e^{x_1} \le \frac{1}{2} e$. Since $e^{x_b} \in [1, e]$ on $[0,1]$, we have $e^{x_1} \le \prod_{b=1}^s e^{x_b} \le e^s$. Combining the three bounds yields
+\[
+  \partial^{\boldsymbol{\kappa}} f_{N,\theta}(x) \ge \prod_{b=1}^{s} e^{x_b} + 0 - \frac{1}{2} e^{x_1} \ge \frac{1}{2} e^{x_1} \ge \frac{1}{2}
+\]
+and $|\partial^{\boldsymbol{\kappa}} f_{N,\theta}(x)| \le e^s + \Delta(N+1)! + \frac{1}{2} e$, establishing~\eqref{eq:witness-bounds} and $f_{N,\theta} \in \FPan^s$.
+
+(ii) By Tonelli's theorem and $\int_0^1 e^t\,dt = e - 1$, $\int_{[0,1]^s} \prod_{b=1}^s e^{x_b}\,dx = (e - 1)^s$. Similarly, $\int_{[0,1]^s} \Delta(N+1) x_1^N\,dx = \Delta(N+1)\int_0^1 t^N\,dt = \Delta$. For $g_\theta(x_1)$, the series~\eqref{eq:perturb-def} converges uniformly on $[0, 1]$ (its $k$-th term is bounded by $\frac{1}{2 \cdot k!}(1 + \frac{1}{k+1}) \le \frac{1}{k!}$), so term-by-term integration gives $\int_0^1 g_\theta(t)\,dt = \sum_{k=1}^\infty \frac{\theta_k}{k!}(\frac{1}{k+1} - \frac{1}{k+1}) = 0$. (In \code{Proof.lean}, the integral of $g_\theta$ is evaluated directly via positive and negative part series without invoking signed-series Fubini.) Summing the three integrals yields $\mu(f_{N,\theta}) = (e - 1)^s + \Delta$.
+\end{proof}
+
+We now record the exact affine dependence of the $r$-replicate estimator vector on the first $r$ coordinates of $\theta$. For a fixed schedule $(M, r, C)$, define the $r \times r$ random \emph{polynomial-moment response matrix} $\mathbf{W}(\Omega) \in \R^{r \times r}$ by
+\begin{equation}\label{eq:W-def}
+  W_{j,k}(\Omega) := \frac{1}{k!}\left(\widehat\mu_C(x_1^k)(\Omega_j) - \frac{1}{k+1}\right)
+  \qquad (1 \le j, k \le r).
+\end{equation}
+
+\begin{lemma}[Head--tail linearity decomposition]\label{lem:head-tail}
+Fix $s \ge 1$, $M, r \in \Nzero$, generating matrices $C$, $\Delta \ge 0$, $N \in \Nzero$, $\theta_{\mathrm{head}} = (\theta_1, \dots, \theta_r) \in \R^r$, and a tail sequence $\theta_{\mathrm{tail}} = (\theta_{\mathrm{tail}, k})_{k \ge 1}$ with $|\theta_{\mathrm{tail}, k}| \le 1/2$ for all $k$ and $\theta_{\mathrm{tail}, k} = 0$ for $1 \le k \le r$. Let $\theta = (\theta_{\mathrm{head}}, \theta_{\mathrm{tail}})$ denote the spliced sequence with $\theta_k = \theta_{\mathrm{head}, k}$ for $k \le r$ and $\theta_k = \theta_{\mathrm{tail}, k}$ for $k > r$. Then for every $\Omega \in \Omega_{\mathrm{rep}}$,
+\begin{equation}\label{eq:head-tail}
+  \widehat{\boldsymbol{\mu}}_C(f_{N,\theta})(\Omega)
+  = \widehat{\boldsymbol{\mu}}_C(f_{0,\theta_{\mathrm{tail}}})(\Omega)
+  + \mathbf{W}(\Omega)\,\theta_{\mathrm{head}}
+  + \boldsymbol{\delta}_N(\Omega),
+\end{equation}
+where $\delta_{N,j}(\Omega) := \widehat\mu_C(\Delta(N+1) x_1^N)(\Omega_j)$ ($1 \le j \le r$) and $f_{0,\theta_{\mathrm{tail}}}(x) = \prod_{b=1}^s e^{x_b} + g_{\theta_{\mathrm{tail}}}(x_1)$ (with $\Delta = 0$).
+\end{lemma}
+
+\begin{proof}
+For every $t \in \R$, splitting the convergent series~\eqref{eq:perturb-def} at $k = r$ gives
+\[
+  g_\theta(t) = \sum_{k=1}^{r} \frac{\theta_{\mathrm{head}, k}}{k!}\left(t^k - \frac{1}{k+1}\right) + g_{\theta_{\mathrm{tail}}}(t).
+\]
+Evaluating $f_{N,\theta}$ at each net point $x_i(\Omega_j)$, averaging over $i \in \{0, \dots, 2^M - 1\}$, and interchanging the finite sums over $i$ and $k \in \{1, \dots, r\}$ yields~\eqref{eq:head-tail} directly.
+\end{proof}
+
+\section{Almost-Sure Invertibility of the Response Matrix \texorpdfstring{$\mathbf{W}$}{W}}\label{sec:invertibility}
+
+The central structural mechanism overcoming singular continuous RQMC laws is that, for \emph{every} choice of generating matrices $C$ (even singular or identically zero), the random $r \times r$ matrix $\mathbf{W}(\Omega)$ defined in~\eqref{eq:W-def} is almost surely invertible. The proof proceeds in three steps: (1) infinitely many rows of $(I + L_1) C_1$ vanish almost surely; (2) on those zero rows, the digital shift $D_1$ acts by carry-free real addition, preventing any nontrivial linear combination of a row of $\mathbf{W}$ from vanishing; and (3) Gram-determinant induction across independent replicates yields $\det \mathbf{W} \neq 0$ almost surely.
+
+\begin{lemma}[Almost-sure infinitude of zero rows]\label{lem:zero-rows}
+Let $M \in \Nzero$ and let $C_0 : \Nzero \times \{0, \dots, M-1\} \to \F$ be an arbitrary generating matrix. Define the random zero-row set
+\[
+  \mathcal{Z}(C_0, L) := \bigl\{\ell \in \Nzero : S(C_0, L)_{\ell, c} = 0 \text{ for all } 0 \le c < M\bigr\}
+  \qquad (L \in \mathcal{L}).
+\]
+Then $\Prob_{\mathcal{L}}\bigl(\mathcal{Z}(C_0, L) \text{ is finite}\bigr) = 0$.
+\end{lemma}
+
+\begin{proof}
+Since $\F^M$ is finite of cardinality $2^M$, the set of row vectors appearing in the sequence $(C_0(\ell, \cdot))_{\ell \ge 0}$ is finite and nonempty, and each such vector $v \in \F^M$ has a least index $k(v) \in \Nzero$. Let $\ell_0 := 1 + \max_v k(v)$. Then for every $\ell \ge \ell_0$, there exists an index $k_0 < \ell$ such that $C_0(k_0, \cdot) = C_0(\ell, \cdot)$.
+
+Fix any $\ell \ge \ell_0$ and consider the $\F$-linear map $T_\ell : \F^\ell \to \F^M$ defined by
+\[
+  (T_\ell u)_c := \sum_{k=0}^{\ell-1} u_k\, C_0(k, c) \pmod{2}.
+\]
+The row vector $u_0 := e_{k_0} \in \F^\ell$ (with a single $1$ in position $k_0$) satisfies $T_\ell u_0 = C_0(\ell, \cdot)$. Thus the solution set $\mathrm{Sol}_\ell := \{u \in \F^\ell : C_0(\ell, \cdot) + T_\ell u = 0\}$ contains the coset $u_0 + \ker(T_\ell)$ of size $|\ker(T_\ell)|$. On the other hand, partitioning $\F^\ell$ by the fibers $T_\ell^{-1}(v)$ ($v \in \F^M$), each nonempty fiber is a coset of $\ker(T_\ell)$ and hence has cardinality $|\ker(T_\ell)|$; therefore
+\[
+  2^\ell = |\F^\ell| \le |\F^M|\cdot |\ker(T_\ell)| \le 2^M |\mathrm{Sol}_\ell|.
+\]
+Under the uniform measure on $\F^\ell$, the bad-row event $B_\ell := \F^\ell \setminus \mathrm{Sol}_\ell$ therefore satisfies
+\[
+  \Prob(L_\ell \in B_\ell) = 1 - \frac{|\mathrm{Sol}_\ell|}{2^\ell} \le 1 - 2^{-M} =: q < 1.
+\]
+For every $K \in \Nzero$, let $F_K := \{L \in \mathcal{L} : L_\ell \in B_\ell \text{ for all } \ell \ge K\}$. Setting $K' := \max(K, \ell_0)$, for every $n \in \Nzero$ the event $F_K$ is contained in the finite cylinder $\{L : L_\ell \in B_\ell \text{ for } K' \le \ell < K' + n\}$. Because the rows $(L_\ell)_{\ell \ge 0}$ are mutually independent under $\Prob_{\mathcal{L}}$,
+\[
+  \Prob_{\mathcal{L}}(F_K) \le \prod_{\ell = K'}^{K' + n - 1} \Prob(L_\ell \in B_\ell) \le q^n \xrightarrow{n \to \infty} 0,
+\]
+so $\Prob_{\mathcal{L}}(F_K) = 0$. Finally, $\{\mathcal{Z}(C_0, L) \text{ is finite}\} = \bigcup_{K=0}^{\infty} F_K$, which has measure $0$ by countable subadditivity.
+\end{proof}
+
+\begin{lemma}[Carry-free decoupling and hyperplane nullity]\label{lem:hyperplane}
+Fix $s \ge 1$, $M, r \in \Nzero$, generating matrices $C$, and any nonzero vector $c = (c_1, \dots, c_r) \in \R^r \setminus \{0\}$. Then
+\[
+  \Prob_{\mathrm{net}}\!\left(\sum_{k=1}^{r} \frac{c_k}{k!}\left(\widehat\mu_C(x_1^k)(\omega) - \frac{1}{k+1}\right) = 0\right) = 0.
+\]
+\end{lemma}
+
+\begin{proof}
+Since the event depends only on the first coordinate $\omega_1 = (L_1, D_1) \in \Omega_{\mathrm{coord}}$ and $C_0 := C_1$, it suffices to show that its coordinate-$1$ projection $E \subseteq \Omega_{\mathrm{coord}}$ satisfies $\Prob_{\mathrm{coord}}(E) = 0$. By Tonelli's theorem and Lemma~\ref{lem:zero-rows}, it suffices to show $\Prob_{\mathcal{D}}(\{D : (L, D) \in E\}) = 0$ for every fixed $L \in \mathcal{L}$ whose zero-row set $S := \mathcal{Z}(C_0, L) \subseteq \Nzero$ is infinite.
+
+Fix such an $L$ with infinite $S$. Split the product space $\mathcal{D} = \F^{\Nzero}$ into $\F^S \times \F^{S^c}$ with independent uniform Cantor measures $\Prob_S \otimes \Prob_{S^c}$, writing $D = (D_S, D_{S^c})$. By Tonelli's theorem again, it suffices to show that for every fixed $D_{S^c} \in \F^{S^c}$,
+\[
+  \Prob_S\bigl(\{D_S \in \F^S : (L, (D_S, D_{S^c})) \in E\}\bigr) = 0.
+\]
+For every point index $i \in \{0, \dots, 2^M - 1\}$ and every bit level $\ell \in S$, the definition of $S = \mathcal{Z}(C_0, L)$ gives $S(C_0, L)_{\ell, c} = 0$ for all $c$, hence
+\[
+  \beta_{1,i,\ell}(L, (D_S, D_{S^c})) = D_S(\ell) \qquad (\ell \in S),
+\]
+independent of $i$, whereas for $\ell \notin S$, $\beta_{1,i,\ell}$ depends only on $(L, D_{S^c}, i)$ and not on $D_S$. Because $S$ and $S^c$ are disjoint subsets of $\Nzero$, summing $2^{-(\ell+1)}$ over $\ell \in S^c$ and $\ell \in S$ separately yields \emph{exact carry-free real addition}:
+\[
+  x_{i,1}(L, (D_S, D_{S^c})) = a_i + U_S(D_S) \qquad (0 \le i < 2^M),
+\]
+where
+\[
+  a_i := \sum_{\ell \notin S} \operatorname{val}\bigl(\beta_{1,i,\ell}(L, (0, D_{S^c}))\bigr)\, 2^{-(\ell+1)}, \qquad
+  U_S(D_S) := \sum_{\ell \in S} \operatorname{val}\bigl(D_S(\ell)\bigr)\, 2^{-(\ell+1)}.
+\]
+Let $k_{\max} \in \{1, \dots, r\}$ be the largest index with $c_{k_{\max}} \neq 0$. Expanding $(a_i + u)^k$ by the binomial theorem turns the linear combination into a real polynomial in $u = U_S(D_S)$:
+\[
+  \sum_{k=1}^{k_{\max}} \frac{c_k}{k!}\!\left(2^{-M}\sum_{i=0}^{2^M - 1} (a_i + u)^k - \frac{1}{k+1}\right)
+  = \sum_{m=0}^{k_{\max}} \gamma_m u^m =: Q(u),
+\]
+whose leading coefficient is $\gamma_{k_{\max}} = c_{k_{\max}} / k_{\max}! \neq 0$. Thus $Q$ is a nonzero polynomial of degree $k_{\max} \ge 1$, so its real root set $Z := \{u \in \R : Q(u) = 0\}$ is finite (at most $k_{\max}$ roots).
+
+Now each real number $u \in \R$ has only finitely many (in fact, at most two) binary expansions in $\F^{\Nzero}$: if two distinct bit sequences $b \neq b'$ satisfy $\operatorname{dyad}(b) = \operatorname{dyad}(b')$, let $\ell_*$ be the least index where $b_{\ell_*} \neq b'_{\ell_*}$ (say $b_{\ell_*} = 1$, $b'_{\ell_*} = 0$); then $\sum_{\ell > \ell_*} (b'_\ell - b_\ell) 2^{-(\ell+1)} = 2^{-(\ell_*+1)}$ forces $b_\ell = 0$ and $b'_\ell = 1$ for all $\ell > \ell_*$, uniquely determining both tails from the prefix before $\ell_*$. Because padding $D_S \in \F^S$ by zeros on $S^c$ is an injection $\F^S \hookrightarrow \F^{\Nzero}$, the preimage
+\[
+  \{D_S \in \F^S : (L, (D_S, D_{S^c})) \in E\} = \{D_S \in \F^S : U_S(D_S) \in Z\}
+\]
+is finite. Since $S$ is infinite, every singleton $\{x\} \subseteq \F^S$ lies inside cylinders of $n$ coordinates of measure $2^{-n}$ for every $n \in \Nzero$, hence satisfies $\Prob_S(\{x\}) = 0$. Therefore this finite set has $\Prob_S$-measure $0$, completing the proof.
+\end{proof}
+
+\begin{theorem}[Almost-sure invertibility of $\mathbf{W}$; \code{W\_mat\_det\_ne\_zero\_ae}]\label{thm:W-inv}
+For every $s \ge 1$, $M, r \in \Nzero$, and arbitrary base-$2$ generating matrices $C$,
+\[
+  \Prob_{s,r}\bigl(\{\Omega \in \Omega_{\mathrm{rep}} : \det \mathbf{W}(\Omega) = 0\}\bigr) = 0.
+\]
+\end{theorem}
+
+\begin{proof}
+For each $0 \le d \le r$, let $B_d(\Omega) \in \R^{d \times r}$ denote the matrix formed by the first $d$ rows of $\mathbf{W}(\Omega)$, and set
+\[
+  A_d := \bigl\{\Omega \in \Omega_{\mathrm{rep}} : \det\bigl(B_d(\Omega)\, B_d(\Omega)^{\mathsf{T}}\bigr) = 0\bigr\}.
+\]
+We prove $\Prob_{s,r}(A_d) = 0$ by induction on $d = 0, 1, \dots, r$. For $d = 0$, the $0 \times 0$ matrix has determinant $1 \neq 0$, so $A_0 = \emptyset$ and $\Prob_{s,r}(A_0) = 0$.
+
+Assume $\Prob_{s,r}(A_d) = 0$ with $d < r$. Write $\Omega = (\omega, \Omega_{-})$ where $\omega := \Omega_{d+1} \in \Omega_{\mathrm{net}}$ is the $(d+1)$-st replicate and $\Omega_{-} \in \Omega_{\mathrm{net}}^{r-1}$ consists of all remaining replicates (independent of $\omega$). Note that $B_d(\Omega)$ depends only on $\Omega_{-}$. By Tonelli's theorem,
+\[
+  \Prob_{s,r}(A_{d+1} \setminus A_d)
+  = \E_{\Omega_{-}}\Bigl[\Prob_{\mathrm{net}}\bigl(\{\omega : (\omega, \Omega_{-}) \in A_{d+1} \setminus A_d\}\bigr)\Bigr].
+\]
+Fix any $\Omega_{-}$ and write $B := B_d(\Omega) \in \R^{d \times r}$. If $\det(B B^{\mathsf{T}}) = 0$, the slice $\{\omega : (\omega, \Omega_{-}) \in A_{d+1} \setminus A_d\}$ is empty and has measure $0$. Suppose instead that $\det(B B^{\mathsf{T}}) \neq 0$. Because $B$ has $d < r$ rows and $r$ columns, its columns in $\R^d$ are linearly dependent, so there exists a nonzero vector $c \in \R^r \setminus \{0\}$ such that $B c = 0$.
+
+Let $w(\omega) \in \R^r$ be the row vector of $\mathbf{W}$ produced by replicate $\omega$, and let $B'(\omega) \in \R^{(d+1) \times r}$ be $B$ with $w(\omega)^{\mathsf{T}}$ appended as its last row. We claim that $\det(B'(\omega) B'(\omega)^{\mathsf{T}}) = 0$ implies $c^{\mathsf{T}} w(\omega) = 0$. Indeed, if $\det(B' B'^{\mathsf{T}}) = 0$, there exists a nonzero vector $\alpha = (\alpha_0, \alpha_{d+1}) \in \R^d \times \R$ with $B' B'^{\mathsf{T}} \alpha = 0$. Setting $v := B'^{\mathsf{T}} \alpha \in \R^r$, we have
+\[
+  \|v\|_2^2 = v^{\mathsf{T}} v = \alpha^{\mathsf{T}} B' B'^{\mathsf{T}} \alpha = 0,
+\]
+so $v = 0$. If $\alpha_{d+1} = 0$, then $\alpha_0 \neq 0$ and $B^{\mathsf{T}} \alpha_0 = B'^{\mathsf{T}} \alpha = 0$, whence $(B B^{\mathsf{T}}) \alpha_0 = 0$, contradicting $\det(B B^{\mathsf{T}}) \neq 0$. Thus $\alpha_{d+1} \neq 0$. Taking the inner product with $c$ gives
+\[
+  0 = v^{\mathsf{T}} c = \alpha^{\mathsf{T}} B' c = \alpha_0^{\mathsf{T}} (B c) + \alpha_{d+1} (c^{\mathsf{T}} w(\omega)) = \alpha_{d+1} (c^{\mathsf{T}} w(\omega)),
+\]
+forcing $c^{\mathsf{T}} w(\omega) = 0$.
+
+Hence $\{\omega : (\omega, \Omega_{-}) \in A_{d+1} \setminus A_d\} \subseteq \{\omega : c^{\mathsf{T}} w(\omega) = 0\}$, which has $\Prob_{\mathrm{net}}$-measure $0$ by Lemma~\ref{lem:hyperplane}. Integrating over $\Omega_{-}$ yields $\Prob_{s,r}(A_{d+1} \setminus A_d) = 0$. Since $A_{d+1} \subseteq A_d \cup (A_{d+1} \setminus A_d)$ and $\Prob_{s,r}(A_d) = 0$, we obtain $\Prob_{s,r}(A_{d+1}) = 0$. At $d = r$, $B_r(\Omega) = \mathbf{W}(\Omega)$ and $\det(\mathbf{W}\mathbf{W}^{\mathsf{T}}) = (\det \mathbf{W})^2$, so $\Prob_{s,r}(\det \mathbf{W} = 0) = \Prob_{s,r}(A_r) = 0$.
+\end{proof}
+
+\section{Total-Variation Collapse and Proof of the Main Theorems}\label{sec:proof-main}
+
+We now combine Theorem~\ref{thm:W-inv} with an exact hypercube-shift total-variation bound and Reverse Fatou's lemma to establish Theorem~\ref{thm:main} and Corollaries~\ref{cor:finite-width}--\ref{cor:fast-qmc}.
+
+\begin{lemma}[Hypercube-shift total-variation bound]\label{lem:box-shift}
+Let $r \in \Nzero$ and let $\Theta \sim \Unif([-\tfrac{1}{2}, \tfrac{1}{2}]^r)$. For every shift vector $v = (v_1, \dots, v_r) \in \R^r$ and every Borel-measurable function $\psi : \R^r \to [0, 1]$,
+\begin{equation}\label{eq:box-shift}
+  \E\bigl[\psi(\Theta + v)\bigr] \le \E\bigl[\psi(\Theta)\bigr] + \sum_{k=1}^{r} |v_k|.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+We first prove the case $r = 1$. If $|v| \ge 1$, the bound is trivial because $\psi \le 1$. Assume $|v| < 1$ and define the open overlap interval
+\[
+  J := \bigl(\max(-\tfrac{1}{2},\, -\tfrac{1}{2} - v),\, \min(\tfrac{1}{2},\, \tfrac{1}{2} - v)\bigr) \subseteq (-\tfrac{1}{2}, \tfrac{1}{2}),
+\]
+which has length $1 - |v| > 0$, so its translate $J + v \subseteq (-\tfrac{1}{2}, \tfrac{1}{2})$ also has length $1 - |v|$ and $\lambda(J^c) = |v|$, where $\lambda := \Unif([-\tfrac{1}{2}, \tfrac{1}{2}])$. For every open interval $(a, b) \subseteq \R$,
+\[
+  \lambda\bigl(((a, b) - v) \cap J\bigr) = \lambda\bigl((a, b) \cap (J + v)\bigr);
+\]
+by uniqueness of probability measures on the generating $\pi$-system of open intervals (Dynkin's $\pi$-$\lambda$ theorem), $\lambda((E - v) \cap J) = \lambda(E \cap (J + v)) \le \lambda(E)$ for every Borel set $E \subseteq \R$. Consequently,
+\[
+  \lambda(E - v) = \lambda\bigl((E - v) \cap J\bigr) + \lambda\bigl((E - v) \cap J^c\bigr) \le \lambda(E) + |v|.
+\]
+Applying this inequality to the upper level sets $E = \{y : (k+1)/2^n \le \psi(y)\}$ in the dyadic layer-cake approximation $2^{-n} \sum_{k=0}^{2^n-1} \lambda(\{x : (k+1)/2^n \le \psi(x + v)\})$ and taking the supremum over $n \in \Nzero$ proves~\eqref{eq:box-shift} for $r = 1$.
+
+For general $r$, proceed by induction on $r$. The base case $r = 0$ is vacuous. For the inductive step from $r$ to $r + 1$, write $\Theta = (\Theta_1, \Theta') \in \R \times \R^r$ and $v = (v_1, v')$. Using Tonelli's theorem to shift $\Theta'$ by $v'$ conditioned on $\Theta_1 + v_1$ (applying the induction hypothesis) and then shifting $\Theta_1$ by $v_1$ conditioned on $\Theta'$ (applying the $r = 1$ case) yields
+\[
+  \E\bigl[\psi(\Theta_1 + v_1,\, \Theta' + v')\bigr]
+  \le \E\bigl[\psi(\Theta_1 + v_1,\, \Theta')\bigr] + \sum_{k=2}^{r+1} |v_k|
+  \le \E\bigl[\psi(\Theta_1,\, \Theta')\bigr] + \sum_{k=1}^{r+1} |v_k|. \qedhere
+\]
+\end{proof}
+
+\begin{lemma}[Almost-sure strict interior and spike decay]\label{lem:interior}
+Fix $s \ge 1$, $M, r \in \Nzero$, and generating matrices $C$. Almost surely under $\Prob_{s,r}$, every net point in every replicate satisfies $x_{i,1}(\Omega_j) < 1$ ($1 \le j \le r$, $0 \le i < 2^M$). On this full-measure event, $\rho(\Omega) := \max_{j,i} x_{i,1}(\Omega_j) < 1$, and for every $\Delta \ge 0$,
+\[
+  0 \le \delta_{N,j}(\Omega) \le \Delta(N + 1)\,\rho(\Omega)^N \xrightarrow{N \to \infty} 0
+  \qquad (1 \le j \le r).
+\]
+\end{lemma}
+
+\begin{proof}
+Fix a coordinate scramble $(L, D) \in \Omega_{\mathrm{coord}}$ and a point index $i$. We have $\operatorname{dyad}(\beta_{1,i,\cdot}(L, D)) = 1$ if and only if $\beta_{1,i,\ell}(L, D) = 1$ for every $\ell \in \Nzero$. For each fixed $L$, this determines a single shift sequence $D = d_0(L) \in \F^{\Nzero}$, which has $\Prob_{\mathcal{D}}(\{d_0(L)\}) = 0$. By Tonelli's theorem, $\Prob_{\mathrm{coord}}(x_{i,1} = 1) = 0$. Taking a finite union over all $r \cdot 2^M$ pairs $(j, i)$ gives $\Prob_{s,r}(\exists j, i : x_{i,1}(\Omega_j) = 1) = 0$. Whenever all $x_{i,1}(\Omega_j) < 1$, the maximum $\rho(\Omega) \in [0, 1)$ satisfies $x_{i,1}(\Omega_j)^N \le \rho(\Omega)^N$ for all $j, i$, so $0 \le \delta_{N,j}(\Omega) = 2^{-M}\sum_i \Delta(N+1) x_{i,1}(\Omega_j)^N \le \Delta(N+1)\rho(\Omega)^N \to 0$.
+\end{proof}
+
+\begin{proposition}[Fixed-schedule total-variation collapse]\label{prop:tv-collapse}
+Fix $s \ge 1$, $M, r \in \Nzero$, generating matrices $C$, $\Delta \ge 0$, a measurable map $b : \Omega_{\mathrm{rep}} \to \R^r$, and a Borel-measurable test function $\varphi : \R^r \to [0, 1]$. Let $\Theta \sim \Unif([-\tfrac{1}{2}, \tfrac{1}{2}]^r)$ be independent of $\Omega \sim \Prob_{s,r}$. Then
+\begin{equation}\label{eq:tv-collapse}
+  \limsup_{N \to \infty} \E_{\Theta, \Omega}\Bigl[\varphi\bigl(b(\Omega) + \mathbf{W}(\Omega)\Theta + \boldsymbol{\delta}_N(\Omega)\bigr)\Bigr]
+  \le \E_{\Theta, \Omega}\Bigl[\varphi\bigl(b(\Omega) + \mathbf{W}(\Omega)\Theta\bigr)\Bigr].
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Define the full-measure event
+\[
+  G := \bigl\{\Omega \in \Omega_{\mathrm{rep}} : \det \mathbf{W}(\Omega) \neq 0 \text{ and } x_{i,1}(\Omega_j) < 1 \text{ for all } j, i\bigr\},
+\]
+which satisfies $\Prob_{s,r}(G^c) = 0$ by Theorem~\ref{thm:W-inv} and Lemma~\ref{lem:interior}. Set
+\[
+  g_0(\Omega) := \E_\Theta\bigl[\varphi(b(\Omega) + \mathbf{W}(\Omega)\Theta)\bigr], \qquad
+  g_N(\Omega) := \E_\Theta\bigl[\varphi(b(\Omega) + \mathbf{W}(\Omega)\Theta + \boldsymbol{\delta}_N(\Omega))\bigr].
+\]
+For every $\Omega \in G$, $\mathbf{W}(\Omega)$ is invertible, so setting $v_N(\Omega) := \mathbf{W}(\Omega)^{-1} \boldsymbol{\delta}_N(\Omega)$ gives
+\[
+  b(\Omega) + \mathbf{W}(\Omega)\Theta + \boldsymbol{\delta}_N(\Omega) = b(\Omega) + \mathbf{W}(\Omega)\bigl(\Theta + v_N(\Omega)\bigr).
+\]
+Applying Lemma~\ref{lem:box-shift} to $\psi_\Omega(\theta) := \varphi(b(\Omega) + \mathbf{W}(\Omega)\theta)$ yields $g_N(\Omega) \le g_0(\Omega) + \min(1, \|v_N(\Omega)\|_1)$ (using $g_N(\Omega) \le 1$ when $\|v_N(\Omega)\|_1 \ge 1$). Defining $\mathrm{err}_N(\Omega) := \min(1, \|v_N(\Omega)\|_1)$ for $\Omega \in G$ and $\mathrm{err}_N(\Omega) := 1$ for $\Omega \notin G$, we have $0 \le \mathrm{err}_N \le 1$ and $g_N(\Omega) \le g_0(\Omega) + \mathrm{err}_N(\Omega)$ for \emph{every} $\Omega \in \Omega_{\mathrm{rep}}$.
+
+Moreover, for every $\Omega \in G$, Lemma~\ref{lem:interior} yields
+\[
+  \|v_N(\Omega)\|_1
+  \le \Biggl(\Delta \sum_{k=1}^{r} \sum_{j=1}^{r} \bigl|(\mathbf{W}(\Omega)^{-1})_{k,j}\bigr|\Biggr) (N + 1)\,\rho(\Omega)^N
+  \xrightarrow{N \to \infty} 0,
+\]
+so $\limsup_{N \to \infty} \mathrm{err}_N(\Omega) = 0$ on $G$. Integrating $g_N \le g_0 + \mathrm{err}_N$ over $\Omega$ via Tonelli's theorem and applying Reverse Fatou's lemma to the $[0,1]$-valued sequence $(\mathrm{err}_N)_{N \ge 0}$ gives
+\[
+  \limsup_{N \to \infty} \E_\Omega[g_N(\Omega)]
+  \le \E_\Omega[g_0(\Omega)] + \limsup_{N \to \infty} \E_\Omega[\mathrm{err}_N(\Omega)]
+  \le \E_\Omega[g_0(\Omega)] + \E_\Omega\Bigl[\limsup_{N \to \infty} \mathrm{err}_N(\Omega)\Bigr]
+  = \E_\Omega[g_0(\Omega)],
+\]
+which is~\eqref{eq:tv-collapse}.
+\end{proof}
+
+To avoid analytic-set measurability subtleties for general (possibly non-interval) confidence sets $I : \R^r \times U \to \mathcal{P}(\R)$, we detect infinite diameter via the countable intersection of countable unions
+\begin{equation}\label{eq:inf-diam-def}
+  B_\infty(I) := \bigcap_{k=0}^{\infty} B_k(I), \qquad
+  B_k(I) := \bigcup_{m=0}^{\infty} \bigl\{(y, u) \in \R^r \times U : (e - 1)^s + (k + m + 1) \in I(y, u)\bigr\}.
+\end{equation}
+Under point-membership measurability (hypothesis~(a) of Theorem~\ref{thm:main}), each $B_k(I)$ and $B_\infty(I)$ is measurable. Furthermore, if $(y, u) \in B_\infty(I)$, then $I(y, u)$ contains $(e-1)^s + (m_0 + 1)$ for some $m_0 \in \Nzero$ (from $k = 0$) and $(e-1)^s + (k_1 + m_1 + 1)$ for arbitrarily large $k_1 \in \Nzero$, so for every $W \in \R$ there exist $a, b \in I(y, u)$ with $b - a > W$.
+
+\begin{proposition}[Infinite-diameter lower bound under an infinite Cantor prior]\label{prop:inf-theta}
+Fix $s \ge 1$, $\alpha \in \R$, a schedule $(M, r, C)$, a probability space $(U, \mathcal{U}, \mu_U)$, and a procedure $I : \R^r \times U \to \mathcal{P}(\R)$ satisfying hypotheses~\textup{(a)}--\textup{(b)} of Theorem~\ref{thm:main} at $(M, r, C)$. Let $\mathcal{B} := \F^{\Nzero \times \Nzero}$ carry the uniform Cantor product measure $\Prob_{\mathcal{B}}$, and define the i.i.d.\ $\Unif([-\tfrac{1}{2}, \tfrac{1}{2}])$ parameter sequence $\Theta(B) = (\Theta_k(B))_{k \ge 1}$ by
+\[
+  \Theta_k(B) := \operatorname{dyad}\bigl(\ell \mapsto B(k - 1, \ell)\bigr) - \frac{1}{2} \in \bigl[-\tfrac{1}{2}, \tfrac{1}{2}\bigr]
+  \qquad (B \in \mathcal{B},\ k \ge 1).
+\]
+Then
+\begin{equation}\label{eq:inf-theta-ge}
+  \E_{B \sim \Prob_{\mathcal{B}}}\Bigl[(\Prob_{s,r} \otimes \mu_U)\bigl(\{(\Omega, u) : (\widehat{\boldsymbol{\mu}}_C(f_{0,\Theta(B)})(\Omega),\, u) \in B_\infty(I)\}\bigr)\Bigr]
+  \ge \max(0, 1 - \alpha).
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Write $c_\alpha := \max(0, 1 - \alpha) \in [0, 1]$ (note $c_\alpha \le 1$ because validity at $f_{0,0} \in \FPan^s$ bounds $c_\alpha$ by a probability).
+
+\emph{Step 1: Fixed tail $\theta_{\mathrm{tail}}$ and fixed $k \in \Nzero$.}
+Fix any tail sequence $\theta_{\mathrm{tail}}$ with $|\theta_{\mathrm{tail}, j}| \le 1/2$ for all $j \ge 1$ and $\theta_{\mathrm{tail}, j} = 0$ for $1 \le j \le r$, and set $b(\Omega) := \widehat{\boldsymbol{\mu}}_C(f_{0,\theta_{\mathrm{tail}}})(\Omega)$. Fix $k \in \Nzero$ and set $\Delta := k + 1 > 0$. Define the $[0,1]$-valued measurable slice function $\varphi_k(y) := \mu_U(\{u : (y, u) \in B_k(I)\})$.
+
+For every $\theta_{\mathrm{head}} \in [-\tfrac{1}{2}, \tfrac{1}{2}]^r$ and every $N \in \Nzero$, the spliced sequence $\theta = (\theta_{\mathrm{head}}, \theta_{\mathrm{tail}})$ satisfies $|\theta_j| \le 1/2$, so Proposition~\ref{prop:witness-class} gives $f_{N,\theta} \in \FPan^s$ and $\mu(f_{N,\theta}) = (e - 1)^s + (k + 1)$. Since $\mu(f_{N,\theta}) \in I(y, u)$ implies $(y, u) \in B_k(I)$ (taking $m = 0$ in~\eqref{eq:inf-diam-def}), finite-sample validity and Lemma~\ref{lem:head-tail} yield
+\[
+  c_\alpha
+  \le (\Prob_{s,r} \otimes \mu_U)\bigl(\{(\Omega, u) : (\widehat{\boldsymbol{\mu}}_C(f_{N,\theta})(\Omega), u) \in B_k(I)\}\bigr)
+  = \E_\Omega\Bigl[\varphi_k\bigl(b(\Omega) + \mathbf{W}(\Omega)\theta_{\mathrm{head}} + \boldsymbol{\delta}_N(\Omega)\bigr)\Bigr].
+\]
+Averaging over $\Theta_{\mathrm{head}} \sim \Unif([-\tfrac{1}{2}, \tfrac{1}{2}]^r)$, taking $\limsup_{N \to \infty}$, and applying Proposition~\ref{prop:tv-collapse} gives
+\begin{equation}\label{eq:Bk-avg}
+  c_\alpha \le \E_{\Theta_{\mathrm{head}}}\Bigl[(\Prob_{s,r} \otimes \mu_U)\bigl(\{(\Omega, u) : (b(\Omega) + \mathbf{W}(\Omega)\Theta_{\mathrm{head}}, u) \in B_k(I)\}\bigr)\Bigr].
+\end{equation}
+
+\emph{Step 2: Passing from $B_k(I)$ to $B_\infty(I)$.}
+The sets $B_k(I)$ decrease monotonically in $k$ with $\bigcap_{k=0}^\infty B_k(I) = B_\infty(I)$. Taking $\limsup_{k \to \infty}$ in~\eqref{eq:Bk-avg}, applying Reverse Fatou's lemma over $\Theta_{\mathrm{head}}$, and using downward continuity of probability measures yields
+\begin{equation}\label{eq:Binf-avg}
+  c_\alpha \le \E_{\Theta_{\mathrm{head}}}\Bigl[(\Prob_{s,r} \otimes \mu_U)\bigl(\{(\Omega, u) : (b(\Omega) + \mathbf{W}(\Omega)\Theta_{\mathrm{head}}, u) \in B_\infty(I)\}\bigr)\Bigr].
+\end{equation}
+
+\emph{Step 3: Integrating out the infinite tail over $\mathcal{B}$.}
+Split the index set $\Nzero \times \Nzero$ into the head $H := \{(j, \ell) : j < r\}$ and tail $T := \{(j, \ell) : j \ge r\}$, factoring $\Prob_{\mathcal{B}}$ as $\Prob_H \otimes \Prob_T$. By independence of binary digits across coordinates $j < r$, the map $B_H \mapsto (\Theta_1, \dots, \Theta_r)$ pushes $\Prob_H$ forward onto $\Unif([-\tfrac{1}{2}, \tfrac{1}{2}]^r)$. For each fixed $B_T \in \F^T$, let $\theta_{\mathrm{tail}}(B_T)$ be the sequence equal to $0$ on $1 \le k \le r$ and $\Theta_k(B_T)$ on $k > r$. By Lemma~\ref{lem:head-tail} (with $\Delta = 0$, $N = 0$), $\widehat{\boldsymbol{\mu}}_C(f_{0,\Theta(B_H, B_T)})(\Omega) = \widehat{\boldsymbol{\mu}}_C(f_{0,\theta_{\mathrm{tail}}(B_T)})(\Omega) + \mathbf{W}(\Omega)\Theta_{\mathrm{head}}(B_H)$. Applying~\eqref{eq:Binf-avg} for every $B_T$ and integrating over $B_T \sim \Prob_T$ by Tonelli's theorem establishes~\eqref{eq:inf-theta-ge}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+For each $B \in \mathcal{B}$ and $t \in \Nzero$, define the measurable event
+\[
+  E_t(B) := \bigl\{(\Omega, u) \in \Omega_{\mathrm{rep}}^{(t)} \times U_t : \bigl(\widehat{\boldsymbol{\mu}}_{C_t}(f_{0,\Theta(B)})(\Omega),\, u\bigr) \in B_\infty(I_t)\bigr\}
+\]
+and set $P_t(B) := (\Prob_{s, r_t} \otimes \mu_{U_t})(E_t(B)) \in [0, 1]$. By Proposition~\ref{prop:inf-theta}, $\E_{B \sim \Prob_{\mathcal{B}}}[P_t(B)] \ge \max(0, 1 - \alpha)$ for every $t \in \Nzero$. Applying Reverse Fatou's lemma over $t \in \Nzero$ to the $[0,1]$-valued measurable sequence $(P_t)_{t \ge 0}$ yields
+\[
+  \max(0, 1 - \alpha)
+  \le \limsup_{t \to \infty} \E_{B \sim \Prob_{\mathcal{B}}}[P_t(B)]
+  \le \E_{B \sim \Prob_{\mathcal{B}}}\Bigl[\limsup_{t \to \infty} P_t(B)\Bigr].
+\]
+Let $g(B) := \limsup_{t \to \infty} P_t(B) \in [0, 1]$ and $c_\alpha := \max(0, 1 - \alpha)$. We claim that there exists a deterministic point $B^* \in \mathcal{B}$ such that $g(B^*) \ge c_\alpha$. This is immediate if $c_\alpha = 0$; if $c_\alpha > 0$ and $g(B) < c_\alpha$ for every $B \in \mathcal{B}$, then the measurable sets $A_k := \{B \in \mathcal{B} : g(B) \le c_\alpha - (k+1)^{-1}\}$ satisfy $\bigcup_{k=0}^\infty A_k = \mathcal{B}$, so some $k_0$ has $\Prob_{\mathcal{B}}(A_{k_0}) > 0$, whence
+\[
+  \E_{\mathcal{B}}[g] \le \bigl(c_\alpha - (k_0 + 1)^{-1}\bigr)\,\Prob_{\mathcal{B}}(A_{k_0}) + c_\alpha\,\Prob_{\mathcal{B}}(A_{k_0}^c) < c_\alpha,
+\]
+a contradiction. Setting $f_* := f_{0, \Theta(B^*)} \in \FPan^s$ (by Proposition~\ref{prop:witness-class}(i)) and $E_t := E_t(B^*)$, every $(\Omega, u) \in E_t$ satisfies $(\widehat{\boldsymbol{\mu}}_{C_t}(f_*)(\Omega), u) \in B_\infty(I_t)$ and hence yields infinite diameter as noted after~\eqref{eq:inf-diam-def}, while $\limsup_{t \to \infty} (\Prob_{s, r_t} \otimes \mu_{U_t})(E_t) = g(B^*) \ge \max(0, 1 - \alpha)$.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:finite-width}]
+Assume for contradiction that jointly measurable maps $L, U_{\mathrm{end}} : \R^r \times U \to \R$ achieve finite-sample coverage at least $1 - \alpha > 0$ over $\FPan^s$. For every $\mu_0 \in \R$,
+\[
+  \{(y, u) : \mu_0 \in [L(y, u), U_{\mathrm{end}}(y, u)]\} = L^{-1}((-\infty, \mu_0]) \cap U_{\mathrm{end}}^{-1}([\mu_0, \infty))
+\]
+is measurable. Applying Theorem~\ref{thm:main} to the constant schedule $(M_t, r_t, C_t) \equiv (M, r, C)$ and $I_t(y, u) := [L(y, u), U_{\mathrm{end}}(y, u)]$ yields $f_* \in \FPan^s$ and events $E_t$ with $\limsup_{t \to \infty} (\Prob_{s,r} \otimes \mu_U)(E_t) \ge 1 - \alpha > 0$. However, for any $(\Omega, u) \in E_t$, taking $W := U_{\mathrm{end}} - L$ in Theorem~\ref{thm:main}(i) gives $a, b \in [L, U_{\mathrm{end}}]$ with $b - a > U_{\mathrm{end}} - L$, which is impossible since $a \ge L$ and $b \le U_{\mathrm{end}}$. Hence $E_t = \emptyset$ for every $t$, contradicting $\limsup_t (\Prob_{s,r} \otimes \mu_U)(E_t) \ge 1 - \alpha > 0$.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:fast-qmc}]
+Assume for contradiction that such a procedure $(I_t)$ exists. Theorem~\ref{thm:main} yields $f_* \in \FPan^s$ and measurable events $E_t$ satisfying $\limsup_{t \to \infty} (\Prob_{s, r_t} \otimes \mu_{U_t})(E_t) \ge 1 - \alpha > 0$. By hypothesis, there exist measurable events $F_t$ with $(\Prob_{s, r_t} \otimes \mu_{U_t})(F_t) \to 1$ such that $b - a \le W_t$ for all $a, b \in I_t(\widehat{\boldsymbol{\mu}}_{C_t}(f_*)(\Omega), u)$ on $F_t$. By Theorem~\ref{thm:main}(i) applied with $W = W_t$, we have $E_t \subseteq F_t^c$, so
+\[
+  (\Prob_{s, r_t} \otimes \mu_{U_t})(E_t) \le 1 - (\Prob_{s, r_t} \otimes \mu_{U_t})(F_t) \xrightarrow{t \to \infty} 0,
+\]
+contradicting $\limsup_{t \to \infty} (\Prob_{s, r_t} \otimes \mu_{U_t})(E_t) \ge 1 - \alpha > 0$.
+\end{proof}
+
+\section{Lean 4 Formalization and Computational Cross-Validation}\label{sec:lean}
+
+\subsection{Formalization Architecture}\label{subsec:lean-arch}
+
+Theorem~\ref{thm:main} and Corollaries~\ref{cor:finite-width}--\ref{cor:fast-qmc} are formalized and machine-checked in the self-contained Lean~4 file \code{Proof.lean}, together with the supporting results of Sections~\ref{sec:witness}--\ref{sec:proof-main} in the form used by the main proof (for example, Proposition~\ref{prop:witness-class}(i) is formalized as membership in \code{PanSmoothClass s}, without the explicit upper bound in~\eqref{eq:witness-bounds}). Remark~\ref{rem:pan-inclusion} (the comparison with Pan's classes), the other remarks and the discussion of obstacles in Section~\ref{sec:intro}, and the numerical statements of Section~\ref{subsec:python} are not formalized. The file (9,086 lines; 526,883 bytes; SHA-256 \code{747acee1\allowbreak 9eaff307\allowbreak 3a11548b\allowbreak 8baa4123\allowbreak 4d4ef473\allowbreak bfd35bb9\allowbreak 5528a3ee\allowbreak 5990dbab}) was compiled with Lean~4.27.0 (target \code{x86\_64-\allowbreak w64-\allowbreak windows-\allowbreak gnu}, commit \code{db93fe16\allowbreak 08548721\allowbreak 853390a1\allowbreak 0cd40580\allowbreak fe7d22ae}) against Mathlib~v4.27.0 (commit \hashcode{a3a10db0e9d66acbebf76c5e6a135066525ac900}). In \code{Proof.lean}, finite index types \code{Fin s}, \code{Fin r}, and \code{Nat} are $0$-indexed, so coordinate $x_1$ corresponds to \code{x <0, hs>} and degree-$k$ monomials ($k \ge 1$) correspond to \code{k + 1} for \code{k : Nat}.
+
+\emph{Availability.} The Lean source \code{Proof.lean} (SHA-256 above) is publicly available, together with the Lake project files pinning the Lean and Mathlib versions and the scripts used in Section~\ref{subsec:python}, at \companionrepo.
+
+To avoid heavy measure-theoretic dependencies and keep all semantic definitions directly auditable, \code{Proof.lean} is organized into six self-contained sections:
+\begin{enumerate}[label=(\arabic*),itemsep=1pt,topsep=3pt]
+  \item \emph{Probability measures and dyadic expectation} (lines~47--2206): exact Borel $\sigma$-algebra \code{borelMS} (proved equal to \code{MeasurableSpace.pi} on \code{Fin n -> Real} in \code{borelMS\_\allowbreak pi\_\allowbreak fin\_eq}), Kolmogorov probability measures \code{ProbMeas}, $[0,1]$-valued dyadic layer-cake expectation \code{probExpect}, Reverse Fatou (\code{limsup\_\allowbreak probExpect\_le}), and finite product measures with Tonelli (\code{prodProb}, \code{finPiProb}).
+  \item \emph{Carath\'eodory Cantor infinite products} (lines~2208--2817): compact infinite-product probability measures \code{cantorProb} on products of finite discrete spaces, cylinder factorization (\code{cantorProb\_\allowbreak pi}), predicate splitting (\code{cantorProb\_\allowbreak split\_\allowbreak pred}), and singleton nullity (\code{cantorProb\_\allowbreak singleton\_\allowbreak eq\_\allowbreak zero}).
+  \item \emph{Dyadic reals, uniform laws, and Lebesgue cube integral} (lines~2819--3971): binary expansion map \code{dyadicReal} with finite fibers (\code{dyadicReal\_\allowbreak fiber\_finite}), uniform measures \code{unif01} (certified on open intervals via \code{unif01\_Ioo}) and \code{unifHalf}, the $r$-dimensional shift-TV bound (\code{probExpect\_\allowbreak unifBox\_shift}), and the exact Lebesgue unit-cube integral \code{unitCubeIntegral}.
+  \item \emph{Smooth class and entire witness family} (lines~3972--6591): entire exponential series, \code{PanSmoothClass}, \code{witnessFn}, membership proof \code{witnessFn\_\allowbreak mem\_\allowbreak PanSmoothClass}, and first-principles exact integration \code{unitCubeIntegral\_\allowbreak witnessFn}.
+  \item \emph{Linearly scrambled digital nets and a.s.\ invertibility of $\mathbf{W}$} (lines~6592--7628): Matou\v{s}ek RLS ($E = \infty$), \code{netPoint\_\allowbreak lt\_\allowbreak one\_ae}, \code{zeroRows\_\allowbreak infinite\_ae}, elementary polynomial root finiteness (\code{poly\_\allowbreak roots\_finite}), carry-free decoupling (\code{hyperplane\_null}), and Gram-determinant induction (\code{W\_mat\_\allowbreak det\_\allowbreak ne\_\allowbreak zero\_ae}).
+  \item \emph{TV collapse and unconditional impossibility} (lines~7629--9086): \code{tv\_collapse\_\allowbreak fixed\_schedule}, \code{infDiamEvent}, \code{fixed\_schedule\_\allowbreak infDiam\_ge}, infinite Cantor prior \code{InfThetaSpace}, \code{infTheta\_\allowbreak infDiam\_ge}, deterministic witness extraction \code{exists\_le\_\allowbreak of\_le\_\allowbreak probExpect}, and the three exported theorems.
+\end{enumerate}
+
+The three primary exported theorem declarations (lines~8902--9082 of \code{Proof.lean}, transcribed in ASCII notation) are:
+{\scriptsize
+\begin{verbatim}
+theorem SolveAll.QMCConfidenceIntervalsNoEnvelope
+    (s : Nat) (hs : 1 <= s) (alpha : Real)
+    (M r : Nat -> Nat)
+    (C : forall t : Nat, Fin s -> Nat -> Fin (M t) -> ZMod 2)
+    (U : Nat -> Type*) [forall t, MeasurableSpace (U t)]
+    (muU : forall t, ProbMeas (U t))
+    (I : forall t : Nat, (Fin (r t) -> Real) -> U t -> Set Real)
+    (hI_meas : forall t : Nat, forall mu0 : Real,
+      MeasurableSet {p : (Fin (r t) -> Real) x U t | mu0 in I t p.1 p.2})
+    (hvalid : forall t : Nat, forall f : (Fin s -> Real) -> Real,
+      PanSmoothClass s f ->
+      ENNReal.ofReal (1 - alpha) <=
+        (prodProb (replicateMeasure s (r t)) (muU t))
+          {q | unitCubeIntegral s f in
+            I t (rqmcEstimatorVec (C t) f q.1) q.2}) :
+    exists f : (Fin s -> Real) -> Real, PanSmoothClass s f /\
+      exists E : forall t : Nat, Set (ReplicateSpace s (r t) x U t),
+        (forall t : Nat, MeasurableSet (E t)) /\
+        (forall t : Nat, forall q in E t, forall W : Real,
+          exists a in I t (rqmcEstimatorVec (C t) f q.1) q.2,
+          exists b in I t (rqmcEstimatorVec (C t) f q.1) q.2, W < b - a) /\
+        ENNReal.ofReal (1 - alpha) <=
+          Filter.limsup (fun t : Nat =>
+            (prodProb (replicateMeasure s (r t)) (muU t)) (E t)) Filter.atTop
+
+theorem SolveAll.QMCConfidenceIntervalsNoEnvelope.no_finite_width_confidence_interval
+    (s : Nat) (hs : 1 <= s) {alpha : Real} (halpha : alpha < 1)
+    (M r : Nat) (C : Fin s -> Nat -> Fin M -> ZMod 2)
+    (U_aux : Type*) [MeasurableSpace U_aux] (muU : ProbMeas U_aux)
+    (L U_end : (Fin r -> Real) -> U_aux -> Real)
+    (hL_m : Measurable fun p : (Fin r -> Real) x U_aux => L p.1 p.2)
+    (hU_m : Measurable fun p : (Fin r -> Real) x U_aux => U_end p.1 p.2)
+    (hvalid : forall f : (Fin s -> Real) -> Real, PanSmoothClass s f ->
+      ENNReal.ofReal (1 - alpha) <=
+        (prodProb (replicateMeasure s r) muU)
+          {q | unitCubeIntegral s f in Set.Icc
+            (L (rqmcEstimatorVec C f q.1) q.2)
+            (U_end (rqmcEstimatorVec C f q.1) q.2)}) :
+    False
+
+theorem SolveAll.QMCConfidenceIntervalsNoEnvelope.no_fast_qmc_confidence_interval
+    (s : Nat) (hs : 1 <= s) {alpha : Real} (halpha : alpha < 1)
+    (M r : Nat -> Nat) (C : forall t, Fin s -> Nat -> Fin (M t) -> ZMod 2)
+    (U : Nat -> Type*) [forall t, MeasurableSpace (U t)]
+    (muU : forall t, ProbMeas (U t))
+    (I : forall t, (Fin (r t) -> Real) -> U t -> Set Real)
+    (hI_meas : forall t mu0,
+      MeasurableSet {p : (Fin (r t) -> Real) x U t | mu0 in I t p.1 p.2})
+    (hvalid : forall t f, PanSmoothClass s f ->
+      ENNReal.ofReal (1 - alpha) <=
+        (prodProb (replicateMeasure s (r t)) (muU t))
+          {q | unitCubeIntegral s f in
+            I t (rqmcEstimatorVec (C t) f q.1) q.2})
+    (W_seq : Nat -> Real)
+    (hwidth : forall f, PanSmoothClass s f ->
+      exists F : forall t, Set (ReplicateSpace s (r t) x U t),
+        (forall t, MeasurableSet (F t)) /\
+        (forall t, forall q in F t,
+          forall a in I t (rqmcEstimatorVec (C t) f q.1) q.2,
+          forall b in I t (rqmcEstimatorVec (C t) f q.1) q.2, b - a <= W_seq t) /\
+        Tendsto (fun t =>
+          (prodProb (replicateMeasure s (r t)) (muU t)) (F t)) atTop (nhds 1)) :
+    False
+\end{verbatim}
+}
+
+\subsection{Kernel, Axiom, and Statement-Fidelity Audit}\label{subsec:audit}
+
+The automated kernel checker (the author's local build script; UTC timestamp \code{2026-12-05T00:33:57Z}, exit code~$0$, \code{passed: true}, \code{sorry\_\allowbreak warning\_\allowbreak detected: false}, \code{stdout\_panic\_count: 0}, \code{static\_issues: []}, \code{axiom\_issues: []}) and a fresh-context adversarial audit performed by an AI agent reported zero \code{sorry}, \code{admit}, \code{native\_decide}, \code{unsafe}, \code{partial}, or custom \code{axiom} occurrences, zero excess binders (\code{EXCESS = 0}) across all three audited declarations, non-vacuity of \code{PanSmoothClass s} (via $\prod_b e^{x_b}$), and direct term-level instantiation to deterministic procedures with standard $M_t \times M_t$ generating matrices. Table~\ref{tab:lean-audit} records all three kernel-audited declarations. The kernel and axiom check summarized in Table~\ref{tab:lean-audit} was produced by the author's local build script and is not reproduced in this document; readers can re-run \code{\#print axioms} on the main declaration.
+
+\begin{table}[ht!]
+\centering
+\caption{Kernel-audited declarations in \code{Proof.lean} (author's local build script, Lean~4.27.0). All three declarations depend strictly on the three standard Lean axioms \code{[propext, Classical.choice, Quot.sound]}.}\label{tab:lean-audit}
+\footnotesize
+\begin{tabular}{@{}llll@{}}
+\toprule
+Lean declaration (prefix \code{SolveAll.}) & Paper ref. & Lines & Axioms (\code{\#print axioms}) \\
+\midrule
+\code{QMCConfidenceIntervalsNoEnvelope} & Thm.~\ref{thm:main} & 8902--8979 & \code{propext, Classical.choice, Quot.sound} \\
+\code{...no\_finite\_width\_confidence\_interval} & Cor.~\ref{cor:finite-width} & 8988--9024 & \code{propext, Classical.choice, Quot.sound} \\
+\code{...no\_fast\_qmc\_confidence\_interval} & Cor.~\ref{cor:fast-qmc} & 9031--9082 & \code{propext, Classical.choice, Quot.sound} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Independent Python Cross-Validation and Quantitative Illustration}\label{subsec:python}
+
+Two Python scripts (\code{scout.py} and \code{explore.py}, in the companion repository \companionrepo) are provided for reproducibility and numerical illustration; they play \emph{no} logical role in the mathematical proofs or Lean kernel verification. Executing both scripts reproduces the following numerical observations (illustrations, not proofs):
+\begin{itemize}
+  \item \textbf{Empirical coverage collapse across five CI procedures:} Table~\ref{tab:collapse} reports 300-trial Matou\v{s}ek RLS simulations ($s = 1$, $m = 8$, $r = 15$, $\Delta = 25$, $N = 400{,}000$) comparing $f_0(x) = e^x$ against $f_N(x) = e^x + \Delta(N+1)x^N \in \FPan^1$ across $\alpha \in \{0.01, 0.05, 0.10, 0.50, 0.90\}$. All five procedures---Pan's quantile interval, Student-$t$, percentile bootstrap, plug-in Chebyshev, and Maurer--Pontil empirical Bernstein~\cite{MaurerPontil2009} assuming $[1, e]$---drop to $0.000$ empirical coverage on $f_N$. Additional runs in \code{explore.py} and \code{scout.py} confirm analogous collapse for $(s, m, r)$ equal to $(1, 1, 2)$, $(1, 2, 5)$, $(1, 4, 11)$, $(1, 32, 11)$, $(2, 8, 11)$, $(2, 16, 11)$, and $(3, 8, 11)$, as well as under complete random designs.
+  \item \textbf{Singularity and Hausdorff-dimension transition of $\widehat\mu_{2^M}(x)$:} Table~\ref{tab:singularity} evaluates the exact asymptotic characteristic-function modulus $L(M) := \prod_{j=1}^{\infty}(1 - 2^{1-M}\sin^2(\pi 2^{-j}))$ and Shannon entropy bound $H(\xi_M)$ on the Hausdorff dimension of $\mathcal{L}(\widehat\mu_{2^M}(x))$ for $M \in \{0, 1, 2, 3, 4, 5, 6, 8, 10\}$, cross-checked against 4,000-draw empirical characteristic functions. The law transitions from absolutely continuous at $M \in \{0, 1\}$ to purely singular continuous for all $M \ge 2$, with Hausdorff dimension strictly below $1$ for all $M \ge 3$, demonstrating empirically why $\mathbf{W}$-smoothing is necessary against discontinuous Borel procedures.
+  \item \textbf{Response matrix nonsingularity, finite precision, and $L^p$ phase transition:} Across all 14 non-degenerate regimes in \code{explore.py} (including rank-$0$ $C = 0$, rank-$1$ $C$, Pan CRD, Owen nested uniform scrambling, and $D = 0$ for $M \ge 1$), $\mathbf{W}$ was nonsingular in $150/150$ draws (and $400/400$ draws in \code{scout.py}), with the empirical shift-TV upper bound converging to $0$ as $N$ grows. At finite precision $E \in \{2, 3, 4, 8\}$, $\Prob(\det\mathbf{W} = 0) > 0$ (e.g.\ $497/2000$ at $M = 1, r = 2, E = 2$), whereas the periodic perturbation $g_E$ vanishes on the grid to machine zero ($\le 2.97 \times 10^{-25}$). Finally, constraining $\|P_N\|_{L^p} = 1$ in \code{explore.py} ($s = 1$, $r = 11$, $m = 2, \dots, 128$) exhibits the expected adversarial width lower-bound scaling $m^{-\beta}$ with observed $m = 64 \to 128$ decay exponents $\beta \approx 0.000$ ($p = 1$), $0.512$ ($p = 2$, matching the $m^{-1/2}$ Monte Carlo barrier), $0.761$ ($p = 4$), and $1.000$ ($p = \infty$, matching bounded-integrand QMC rates~\cite{JainEtAl2026}), versus $+\infty$ with no bound.
+\end{itemize}
+
+\begin{table}[ht!]
+\centering
+\caption{Empirical coverage collapse ($f_0 \to f_N$, 300 trials of Matou\v{s}ek RLS with $s = 1$, $m = 8$, $r = 15$, $\Delta = 25$, $N = 400{,}000$; reproduced by \code{explore.py}). EB$(e)$ denotes empirical Bernstein assuming $[1, e]$, which is valid for $f_0$ but violated by $f_N \in \FPan^1$.}\label{tab:collapse}
+\footnotesize
+\begin{tabular}{@{}rccccc@{}}
+\toprule
+$\alpha$ & Pan quantile & Student-$t$ & Bootstrap & Plug-in Cheb. & EB$(e)$ \\
+\midrule
+$0.01$ & $0.997 \to 0.000$ & $0.993 \to 0.000$ & $0.953 \to 0.000$ & $1.000 \to 0.000$ & $1.000 \to 0.000$ \\
+$0.05$ & $0.970 \to 0.000$ & $0.960 \to 0.000$ & $0.900 \to 0.000$ & $1.000 \to 0.000$ & $1.000 \to 0.000$ \\
+$0.10$ & $0.970 \to 0.000$ & $0.913 \to 0.000$ & $0.853 \to 0.000$ & $0.993 \to 0.000$ & $1.000 \to 0.000$ \\
+$0.50$ & $0.680 \to 0.000$ & $0.470 \to 0.000$ & $0.453 \to 0.000$ & $0.823 \to 0.000$ & $1.000 \to 0.000$ \\
+$0.90$ & $0.400 \to 0.000$ & $0.073 \to 0.000$ & $0.083 \to 0.000$ & $0.653 \to 0.000$ & $1.000 \to 0.000$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[ht!]
+\centering
+\caption{Exact characteristic-function limit $L(M)$, 4,000-draw empirical $|\widehat\varphi|$ at $t = 2\pi \cdot 2^{M+11}$, and Shannon entropy bound $H(\xi_M)$ on $\dim_{\mathrm{H}}(\mathcal{L}(\widehat\mu_{2^M}(x)))$ under Matou\v{s}ek RLS for $f(x) = x$ and the identity generating matrix (reproduced by \code{explore.py}).}\label{tab:singularity}
+\footnotesize
+\begin{tabular}{@{}rrrccl@{}}
+\toprule
+$M$ & $m = 2^M$ & $L(M)$ exact & $|\widehat\varphi_{\mathrm{emp}}|$ & $H(\xi_M)$ (bits) & Law type \\
+\midrule
+$0$ & $1$ & $0.00000000$ & $0.01179$ & $1.000000$ & Absolutely continuous ($\Unif[0,1]$) \\
+$1$ & $2$ & $0.00000000$ & $0.00696$ & $1.500000$ & Absolutely continuous (Triangular) \\
+$2$ & $4$ & $0.33874530$ & $0.32597$ & $1.061278$ & Purely singular continuous \\
+$3$ & $8$ & $0.62420255$ & $0.62391$ & $0.668564$ & Purely singular cont.\ ($\dim_{\mathrm{H}} \le 0.6686$) \\
+$4$ & $16$ & $0.80018104$ & $0.78967$ & $0.399790$ & Purely singular cont.\ ($\dim_{\mathrm{H}} \le 0.3998$) \\
+$5$ & $32$ & $0.89703070$ & $0.88459$ & $0.231872$ & Purely singular cont.\ ($\dim_{\mathrm{H}} \le 0.2319$) \\
+$6$ & $64$ & $0.94774034$ & $0.94653$ & $0.131740$ & Purely singular cont.\ ($\dim_{\mathrm{H}} \le 0.1317$) \\
+$8$ & $256$ & $0.98678867$ & --- & $0.040781$ & Purely singular cont.\ ($\dim_{\mathrm{H}} \le 0.0408$) \\
+$10$ & $1024$ & $0.99668798$ & --- & $0.012150$ & Purely singular cont.\ ($\dim_{\mathrm{H}} \le 0.0122$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section*{AI use and verification statement}
+The mathematical arguments, the Lean~4 formalization \code{Proof.lean}, the scripts \code{scout.py} and \code{explore.py}, and drafts of this manuscript were produced by Google Gemini~4 Neon (via Google Antigravity agents) working under the author's direction. Anthropic Claude (Claude Opus~5.5) was used for read-only mathematical, statement-fidelity and citation audits and for applying the resulting corrections. AI systems are not authors of this work. The Lean proofs were checked by the Lean kernel as described in Section~\ref{sec:lean}; the remarks and the discussion in Section~\ref{sec:intro} outside Theorem~\ref{thm:main} and Corollaries~\ref{cor:finite-width}--\ref{cor:fast-qmc} (in particular Remark~\ref{rem:pan-inclusion}) and the numerical results of Section~\ref{subsec:python} are not machine-checked. The author has read the manuscript and checked the Lean statement of Theorem~\ref{thm:main} against the paper. The author takes full responsibility for the content.
+
+\par\medskip\noindent\href{https://hexagonmath.org/2612.01053v1}{Original version on Hexagon.}\par\medskip
+\begin{thebibliography}{23}
+
+\bibitem{BahadurSavage1956}
+R.~R.~Bahadur and L.~J.~Savage,
+\emph{The nonexistence of certain statistical procedures in nonparametric problems},
+Ann.\ Math.\ Statist.\ \textbf{27} (1956), no.~4, 1115--1122,
+\url{https://doi.org/10.1214/aoms/1177728077}.
+
+\bibitem{BertanhaMoreira2020}
+M.~Bertanha and M.~J.~Moreira,
+\emph{Impossible inference in econometrics: Theory and applications},
+J.\ Econometrics \textbf{218} (2020), no.~2, 247--270,
+\url{https://doi.org/10.1016/j.jeconom.2020.04.016}
+(preprint: \url{https://arxiv.org/abs/1612.02024}).
+
+\bibitem{ClancyEtAl2014}
+N.~Clancy, Y.~Ding, C.~Hamilton, F.~J.~Hickernell, and Y.~Zhang,
+\emph{The cost of deterministic, adaptive, automatic algorithms: Cones, not balls},
+J.\ Complexity \textbf{30} (2014), no.~1, 21--45,
+\url{https://doi.org/10.1016/j.jco.2013.09.002}.
+
+\bibitem{Donoho1988}
+D.~L.~Donoho,
+\emph{One-sided inference about functionals of a density},
+Ann.\ Statist.\ \textbf{16} (1988), no.~4, 1390--1420,
+\url{https://doi.org/10.1214/aos/1176351045}.
+
+\bibitem{GnewuchEtAl2024}
+M.~Gnewuch, P.~Kritzer, A.~B.~Owen, and Z.~Pan,
+\emph{Computable error bounds for quasi-Monte Carlo using points with non-negative local discrepancy},
+Inf.\ Inference \textbf{13} (2024), no.~3, iaae021,
+\url{https://doi.org/10.1093/imaiai/iaae021}.
+
+\bibitem{GobetEtAl2026}
+E.~Gobet, M.~Lerasle, and D.~M\'etivier,
+\emph{Accelerated convergence of error quantiles using robust randomized quasi Monte Carlo methods},
+J.\ Complexity \textbf{92} (2026), 101989,
+\url{https://doi.org/10.1016/j.jco.2025.101989}.
+
+\bibitem{HickernellEtAl2013}
+F.~J.~Hickernell, L.~Jiang, Y.~Liu, and A.~B.~Owen,
+\emph{Guaranteed conservative fixed width confidence intervals via Monte Carlo sampling},
+in Monte Carlo and Quasi-Monte Carlo Methods 2012 (J.~Dick, F.~Y.~Kuo, G.~W.~Peters, and I.~H.~Sloan, eds.), Springer Proc.\ Math.\ Stat., Springer, 2013, 105--128,
+\url{https://doi.org/10.1007/978-3-642-41095-6_5}.
+
+\bibitem{HickernellJimenezRugama2016}
+F.~J.~Hickernell and L.~A.~Jim\'enez Rugama,
+\emph{Reliable adaptive cubature using digital sequences},
+in Monte Carlo and Quasi-Monte Carlo Methods (R.~Cools and D.~Nuyens, eds.), Springer Proc.\ Math.\ Stat., Springer, 2016, 367--383,
+\url{https://doi.org/10.1007/978-3-319-33507-0_18}.
+
+\bibitem{JainEtAl2026}
+A.~Jain, F.~J.~Hickernell, A.~B.~Owen, and A.~G.~Sorokin,
+\emph{Empirical Bernstein and betting confidence intervals for randomized quasi-Monte Carlo},
+Inf.\ Inference \textbf{15} (2026), no.~1, iaag003,
+\url{https://doi.org/10.1093/imaiai/iaag003}
+(preprint: \url{https://arxiv.org/abs/2504.18677}, v2, 2 February 2026).
+
+\bibitem{JessenWintner1935}
+B.~Jessen and A.~Wintner,
+\emph{Distribution functions and the Riemann zeta function},
+Trans.\ Amer.\ Math.\ Soc.\ \textbf{38} (1935), no.~1, 48--88,
+\url{https://doi.org/10.1090/S0002-9947-1935-1501802-5}.
+
+\bibitem{Kunsch2024}
+R.~J.~Kunsch,
+\emph{Linear Monte Carlo quadrature with optimal confidence intervals},
+J.\ Complexity \textbf{83} (2024), 101851,
+\url{https://doi.org/10.1016/j.jco.2024.101851}
+(preprint: \url{https://arxiv.org/abs/2309.09059}).
+
+\bibitem{KunschNovakRudolf2019}
+R.~J.~Kunsch, E.~Novak, and D.~Rudolf,
+\emph{Solvable integration problems and optimal sample size selection},
+J.\ Complexity \textbf{53} (2019), 40--67,
+\url{https://doi.org/10.1016/j.jco.2018.10.007}
+(preprint: \url{https://arxiv.org/abs/1805.08637}; theorem numbers cited from arXiv v2, 23 October 2018).
+
+\bibitem{LEcuyerEtAl2023}
+P.~L'Ecuyer, M.~K.~Nakayama, A.~B.~Owen, and B.~Tuffin,
+\emph{Confidence intervals for randomized quasi-Monte Carlo estimators},
+2023 Winter Simulation Conference (WSC), IEEE, 2023, 445--456,
+\url{https://doi.org/10.1109/wsc60868.2023.10408613}.
+
+\bibitem{Matousek1998}
+J.~Matou\v{s}ek,
+\emph{On the $L_2$-discrepancy for anchored boxes},
+J.\ Complexity \textbf{14} (1998), no.~4, 527--556,
+\url{https://doi.org/10.1006/jcom.1998.0489}.
+
+\bibitem{MaurerPontil2009}
+A.~Maurer and M.~Pontil,
+\emph{Empirical Bernstein bounds and sample variance penalization},
+preprint (2009),
+\url{https://arxiv.org/abs/0907.3740}.
+
+\bibitem{NakayamaTuffin2024}
+M.~K.~Nakayama and B.~Tuffin,
+\emph{Sufficient conditions for central limit theorems and confidence intervals for randomized quasi-Monte Carlo methods},
+ACM Trans.\ Model.\ Comput.\ Simul.\ \textbf{34} (2024), no.~3, 1--38,
+\url{https://doi.org/10.1145/3643847}.
+
+\bibitem{Owen2026MCQMC}
+A.~B.~Owen,
+\emph{Error estimation for quasi-Monte Carlo},
+in MCQMC~2024, Springer Proc.\ Math.\ Stat.\ \textbf{522} (2026), 95--125,
+\url{https://doi.org/10.1007/978-3-032-10590-5_4}
+(preprint: \url{https://arxiv.org/abs/2501.00150}).
+
+\bibitem{Owen2026RQMC}
+A.~B.~Owen,
+\emph{Randomized quasi-Monte Carlo integration},
+preprint (2026),
+\url{https://arxiv.org/abs/2608.17143}.
+
+\bibitem{Pan2026}
+Z.~Pan,
+\emph{Quasi-Monte Carlo confidence intervals using quantiles of randomized nets},
+Ann.\ Statist.\ \textbf{54} (2026), no.~3, 1622--1647,
+\url{https://doi.org/10.1214/26-AOS2631}
+(preprint: \url{https://arxiv.org/abs/2504.19138}, v2, 25 February 2026).
+
+\bibitem{Pfanzagl1998}
+J.~Pfanzagl,
+\emph{The nonexistence of confidence sets for discontinuous functionals},
+J.\ Statist.\ Plann.\ Inference \textbf{75} (1998), no.~1, 9--20,
+\url{https://doi.org/10.1016/S0378-3758(98)00121-9}.
+
+\bibitem{Romano2004}
+J.~P.~Romano,
+\emph{On non-parametric testing, the uniform behaviour of the $t$-test, and related problems},
+Scand.\ J.\ Statist.\ \textbf{31} (2004), no.~4, 567--584,
+\url{https://doi.org/10.1111/j.1467-9469.2004.00407.x}.
+
+\bibitem{SolveAllQMC}
+SolveAll Open Problems,
+\emph{Finite-sample valid fast QMC confidence intervals without integrand bounds},
+\url{https://solveall.org/problem/finite-sample-valid-fast-qmc-confidence-intervals-without-integrand-bounds}
+(login required; accessed 2026; the problem statement is paraphrased in Section~\ref{subsec:prior-art}).
+
+\bibitem{WaudbySmithRamdas2024}
+I.~Waudby-Smith and A.~Ramdas,
+\emph{Estimating means of bounded random variables by betting},
+J.\ R.\ Stat.\ Soc.\ Ser.\ B \textbf{86} (2024), no.~1, 1--27,
+\url{https://doi.org/10.1093/jrsssb/qkad009}
+(preprint: \url{https://arxiv.org/abs/2010.09686}).
+
+\end{thebibliography}
+
+\end{document}
